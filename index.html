@@ -424,16 +424,17 @@ function renderCloset(){
 
 /* ---------- Render: Armar (carruseles con snap) ---------- */
 function renderBuild(){
-  SLOTS.forEach(c => {
+  const auto = hasEvent();
+  if(auto) SLOTS.forEach(c => {
     const its = S.items.filter(i => slotOf(i) === c.id).sort(byFreshness);
     if(c.id === 'cap'){ if(S.draft.cap !== NONE && !its.some(i => i.id === S.draft.cap)) S.draft.cap = NONE; return; }
     if(its.length && !its.some(i => i.id === S.draft[c.id])) S.draft[c.id] = its[0].id;
   });
   let html = `<section class="today">
-    <div class="today-top"><span class="kicker">${titleCase(new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}))}</span><span class="wx">${weatherLabel()}</span></div>
+    <div class="today-top"><span class="kicker">${titleCase(new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}))}</span><span class="wx">${auto ? weatherLabel() : 'Sin eventos hoy'}</span></div>
     ${calConnected() && (CAL.items || []).length ? `<div class="agenda">${CAL.items.map(i => i.k === 'uni' ? `<div class="ag"><span class="ag-k">Calendario Escolar</span><span class="ag-t">Universidad</span></div>` : `<div class="ag"><span class="ag-k">Familiar</span><span class="ag-t">${esc(i.title)}</span>${i.time ? `<span class="ag-tm">${esc(i.time)}</span>` : ''}</div>`).join('')}</div>` : ''}${USER && (!calConnected() || lsGet('hv-calneed') === '1') ? `<button class="chip" data-act="cal-connect">${calConnected() ? 'Actualizar Calendario' : 'Conectar Calendario'}</button>` : ''}
-    <p class="why">${esc(whyText())}</p>
-    <button class="btn ghost block" data-act="another">Otra Opción</button>
+    <p class="why">${auto ? esc(whyText()) : 'Hoy no tienes clases ni eventos familiares con horario, así que no hay outfit sugerido. Si quieres, elige tus prendas a mano.'}</p>
+    ${auto ? '<button class="btn ghost block" data-act="another">Otra Opción</button>' : ''}
   </section>`;
   SLOTS.forEach(c => {
     const its = S.items.filter(i => slotOf(i) === c.id).sort(byFreshness);
@@ -755,7 +756,9 @@ function dailyRollover(){
   save();
 }
 
-let CAL = {mode:null, items:[], events:[]};
+let CAL = {mode:null, items:[], events:[], known:false};
+/* Hay outfit que armar solo si hoy hay clases o un evento familiar con horario. Si el calendario aún no se conoce, se sugiere como siempre */
+const hasEvent = () => !CAL.known || (CAL.items || []).some(i => i.k === 'uni' || (i.k === 'fam' && i.sh != null));
 /* ---------- Estilista: combina con criterio (color, formalidad, abrigo, clima y rotación) ---------- */
 // [color, formalidad 1-5, abrigo 0-2, tipo, acento llamativo]
 const TAGS = {
@@ -875,12 +878,14 @@ const withLayer = c => { const sup = S.items.find(i => i.id === c.sup), inf = S.
   const L = sup && inf ? pickLayer(sup, inf, cal, ctxNow()) : null;
   return {...c, cap: L ? L.id : NONE}; };
 function suggestSmart(){
+  if(!hasEvent()) return {};
   const r = rankCombos(ctxNow());
   if(!r.length) return suggestToday();
   const {s, ...pick} = r[0];
   return withLayer(pick);
 }
 function suggestAnother(){
+  if(!hasEvent()) return;
   const r = rankCombos(ctxNow());
   S.altShown = S.altShown || [];
   const cur = comboKey(buildPicks());
@@ -951,7 +956,7 @@ function calSummary(ev){
     time: e.start ? new Date(e.start).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : '',
     ...(e.start ? {sh: hourOf(e.start), eh: e.end ? Math.max(hourOf(e.end), hourOf(e.start)) : hourOf(e.start) + 1} : {})
   }));
-  const mode = items.some(i => i.k === 'fam') ? 'salida' : items.length ? 'uni' : null;
+  const mode = items.some(i => i.k === 'fam' && i.sh != null) ? 'salida' : items.some(i => i.k === 'uni') ? 'uni' : null;
   return {mode, items};
 }
 async function fetchCalendar(interactive){
@@ -968,14 +973,14 @@ async function fetchCalendar(interactive){
   }));
   const ev = all.flat().sort((x, y) => (x.start || '') < (y.start || '') ? -1 : 1);
   const r = calSummary(ev);
-  CAL = {mode: r.mode, items: r.items, events: ev};
+  CAL = {mode: r.mode, items: r.items, events: ev, known: true};
   lsSet('hv-calon', '1'); lsSet('hv-calneed', '0');
   lsSet('hv-calday4', JSON.stringify({day: dayKey(new Date()), mode: r.mode, items: r.items}));
 }
 function loadCalCache(){
   try{
     const c = JSON.parse(lsGet('hv-calday4') || 'null');
-    if(c && c.day === dayKey(new Date())) CAL = {mode: c.mode, items: c.items || [], events: []};
+    if(c && c.day === dayKey(new Date())) CAL = {mode: c.mode, items: c.items || [], events: [], known: true};
   }catch(e){}
 }
 async function useGoogleToken(r){

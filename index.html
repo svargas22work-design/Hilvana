@@ -914,17 +914,17 @@ async function fetchCalendar(interactive){
   const cals = (cl.items || []).filter(c => !/#(holiday|contacts)@/.test(c.id) && calKind(c.summary || ''));
   const all = await Promise.all(cals.map(async c => {
     const j = await jget(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=20&timeMin=${encodeURIComponent(a.toISOString())}&timeMax=${encodeURIComponent(b.toISOString())}`);
-    return (j.items || []).filter(e => e.status !== 'cancelled').map(e => ({cal: c.summary || '', title: e.summary || '', start: e.start && e.start.dateTime || null}));
+    return (j.items || []).filter(e => e.status !== 'cancelled' && (e.eventType || 'default') === 'default' && !/cumplea/i.test(e.summary || '')).map(e => ({cal: c.summary || '', title: e.summary || '', start: e.start && e.start.dateTime || null}));
   }));
   const ev = all.flat().sort((x, y) => (x.start || '') < (y.start || '') ? -1 : 1);
   const r = calSummary(ev);
   CAL = {mode: r.mode, items: r.items, events: ev};
   lsSet('hv-calon', '1'); lsSet('hv-calneed', '0');
-  lsSet('hv-calday2', JSON.stringify({day: dayKey(new Date()), mode: r.mode, items: r.items}));
+  lsSet('hv-calday3', JSON.stringify({day: dayKey(new Date()), mode: r.mode, items: r.items}));
 }
 function loadCalCache(){
   try{
-    const c = JSON.parse(lsGet('hv-calday2') || 'null');
+    const c = JSON.parse(lsGet('hv-calday3') || 'null');
     if(c && c.day === dayKey(new Date())) CAL = {mode: c.mode, items: c.items || [], events: []};
   }catch(e){}
 }

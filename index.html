@@ -188,6 +188,7 @@ button,input,select{font:inherit;color:inherit}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="fb.js" defer></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -408,7 +409,7 @@ function renderBuild(){
   let html = `<section class="today">
     <div class="today-top"><span class="kicker">${titleCase(new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}))}</span><span class="wx">${weatherLabel()}</span></div>
     <div class="mode-row">${Object.entries(MODES).map(([k, m]) => `<button class="chip${mode === k ? ' on' : ''}" data-mode="${k}">${m.label}</button>`).join('')}</div>
-    ${CAL.label ? `<p class="cal-note">${esc(CAL.label)}</p>` : ''}
+    ${calConnected() ? (CAL.label ? `<p class="cal-note">${esc(CAL.label)}</p>` : '') : `<button class="chip" data-act="cal-connect">Conectar Google Calendar</button>`}
     <p class="why">${esc(whyText())}</p>
     <button class="btn ghost block" data-act="another">Otra Opción</button>
   </section>`;
@@ -606,6 +607,7 @@ function action(el){
     case 'close': return closeSheet();
     case 'del-item': return armed(el, () => deleteItem(id));
     case 'del-outfit': return armed(el, () => deleteOutfit(id));
+    case 'cal-connect': return syncCalendar(true);
     case 'another': return suggestAnother();
     case 'clear-draft': S.draft = {}; save(); return renderBuild();
     case 'save-draft': return openSaveOutfit();
@@ -860,6 +862,89 @@ function whyText(){
   return parts.length ? parts.join(', ').replace(/^./, m => m.toUpperCase()) + '.' : '';
 }
 
+
+/* ---------- Google Calendar (solo lectura): detecta qué tipo de día es hoy ---------- */
+const GCLIENT = '1012846261103-ag4a538g2ahnkrjh0u198lp4ee3tg3np.apps.googleusercontent.com';
+const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+let gTok = null, gExp = 0;
+const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+const calConnected = () => lsGet('hv-calon') === '1';
+function gisWait(){
+  return new Promise((res, rej) => {
+    let n = 0;
+    const t = setInterval(() => {
+      if(window.google && google.accounts && google.accounts.oauth2){ clearInterval(t); res(); }
+      else if(++n > 40){ clearInterval(t); rej(new Error('gis')); }
+    }, 150);
+  });
+}
+async function getToken(interactive){
+  if(gTok && Date.now() < gExp - 60000) return gTok;
+  await gisWait();
+  return new Promise((res, rej) => {
+    const tc = google.accounts.oauth2.initTokenClient({
+      client_id: GCLIENT, scope: CAL_SCOPE,
+      callback: r => { if(r.error) return rej(new Error(r.error)); gTok = r.access_token; gExp = Date.now() + (r.expires_in || 3600) * 1000; res(gTok); },
+      error_callback: e => rej(new Error((e && e.type) || 'error'))
+    });
+    const hint = lsGet('hv-calmail');
+    tc.requestAccessToken(interactive ? {prompt: lsGet('hv-calon') === '1' ? '' : 'consent'} : {prompt: 'none', ...(hint ? {hint} : {})});
+  });
+}
+const calKind = n => /cita/i.test(n) ? 'cita' : /famil/i.test(n) ? 'salida' : /escolar|cronograma|univers|clase/i.test(n) ? 'uni' : /laboral|trabajo/i.test(n) ? 'work' : '';
+function calSummary(ev){
+  const rank = {cita:3, salida:2, uni:1};
+  let mode = null;
+  ev.forEach(e => { const k = calKind(e.cal); if(rank[k] && (!mode || rank[k] > rank[mode])) mode = k; });
+  const shown = ev.filter(e => calKind(e.cal)).slice(0, 3).map(e => {
+    const tm = e.start ? new Date(e.start).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) + ' ' : '';
+    const ti = (e.title || e.cal).slice(0, 26);
+    return tm + ti;
+  });
+  const label = !ev.length ? 'Sin eventos hoy en tu calendario'
+    : shown.length ? 'En tu calendario: ' + shown.join(' · ') : 'Hoy tienes eventos que no cambian tu outfit';
+  return {mode, label};
+}
+async function fetchCalendar(interactive){
+  const tok = await getToken(interactive);
+  const H = {Authorization: 'Bearer ' + tok};
+  const jget = async u => { const r = await fetch(u, {headers: H}); const j = await r.json(); if(j.error) throw new Error(j.error.message || 'calendar'); return j; };
+  const now = new Date(), a = new Date(now.getFullYear(), now.getMonth(), now.getDate()), b = new Date(a.getTime() + 864e5);
+  try{ const p = await jget('https://www.googleapis.com/calendar/v3/calendars/primary'); if(p.id) lsSet('hv-calmail', p.id); }catch(e){}
+  const cl = await jget('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader');
+  const cals = (cl.items || []).filter(c => !/#(holiday|contacts)@/.test(c.id) && calKind(c.summary || ''));
+  const all = await Promise.all(cals.map(async c => {
+    const j = await jget(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=20&timeMin=${encodeURIComponent(a.toISOString())}&timeMax=${encodeURIComponent(b.toISOString())}`);
+    return (j.items || []).filter(e => e.status !== 'cancelled').map(e => ({cal: c.summary || '', title: e.summary || '', start: e.start && e.start.dateTime || null}));
+  }));
+  const ev = all.flat().sort((x, y) => (x.start || '') < (y.start || '') ? -1 : 1);
+  const r = calSummary(ev);
+  CAL = {mode: r.mode, label: r.label, events: ev};
+  lsSet('hv-calon', '1');
+  lsSet('hv-calday', JSON.stringify({day: dayKey(new Date()), mode: r.mode, label: r.label}));
+}
+function loadCalCache(){
+  try{
+    const c = JSON.parse(lsGet('hv-calday') || 'null');
+    if(c && c.day === dayKey(new Date())) CAL = {mode: c.mode, label: c.label, events: []};
+  }catch(e){}
+}
+async function syncCalendar(interactive){
+  try{
+    await fetchCalendar(interactive);
+    refreshSuggestion();
+    if(interactive) toast('Calendario conectado');
+    return true;
+  }catch(e){
+    if(interactive) toast('No se pudo conectar el calendario');
+    if(!interactive && /interaction|login|consent|denied|invalid|popup/i.test(e.message || '')) lsSet('hv-calon', '0');
+    renderBuildIfActive();
+    return false;
+  }
+}
+const renderBuildIfActive = () => { if($('#v-build').classList.contains('active')) renderBuild(); };
+
 /* ---------- Clima (Open-Meteo, gratis y sin cuenta) ---------- */
 let WX = null;
 function weatherLabel(){
@@ -914,7 +999,9 @@ $('#loginBtn').onclick = () => {
   dailyRollover();
   save();
   setTab('closet');
+  loadCalCache();
   loadWeather().then(refreshSuggestion);
+  if(calConnected()) syncCalendar(false);
   const hook = () => window.FB.onUser(onUser);
   if(window.FB) hook(); else window.addEventListener('fb-ready', hook, {once:true});
 })();

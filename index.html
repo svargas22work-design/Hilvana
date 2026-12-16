@@ -846,7 +846,7 @@ function currentMode(){
   return (typeof CAL !== 'undefined' && CAL.mode && MODES[CAL.mode]) ? CAL.mode : 'casual';
 }
 function ctxNow(){
-  const w = WX;
+  const w = wxStats();
   return {mode: currentMode(), t: w ? w.t : null, tmin: w ? w.min : null, rain: !!(w && w.pop >= 60)};
 }
 /* Capa: chamarra o blazer solo si el frío de la mañana lo pide (o el modo es formal) */
@@ -896,7 +896,7 @@ function suggestAnother(){
 function whyText(){
   const c = ctxNow(), p = buildPicks();
   const parts = [];
-  if(WX){
+  if(wxStats()){
     const t = Math.round(c.t);
     parts.push(t < 14 ? 'Hace frío en la mañana, así que va algo abrigador' : t < 19 ? 'Mañana fresca, abrigo ligero' : t < 24 ? 'Clima templado' : 'Día cálido, ropa ligera');
     const L = S.items.find(i => i.id === p.cap);
@@ -942,12 +942,14 @@ async function getToken(interactive){
   });
 }
 const calKind = n => /famil/i.test(n) ? 'fam' : /escolar|cronograma/i.test(n) ? 'uni' : '';
+const hourOf = iso => { const d = new Date(iso); return d.getHours() + d.getMinutes() / 60; };
 function calSummary(ev){
   const items = [];
   if(ev.some(e => calKind(e.cal) === 'uni')) items.push({k:'uni'});
   ev.filter(e => calKind(e.cal) === 'fam').slice(0, 3).forEach(e => items.push({
     k:'fam', title: (e.title || 'Evento familiar').slice(0, 40),
-    time: e.start ? new Date(e.start).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : ''
+    time: e.start ? new Date(e.start).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : '',
+    ...(e.start ? {sh: hourOf(e.start), eh: e.end ? Math.max(hourOf(e.end), hourOf(e.start)) : hourOf(e.start) + 1} : {})
   }));
   const mode = items.some(i => i.k === 'fam') ? 'salida' : items.length ? 'uni' : null;
   return {mode, items};
@@ -962,7 +964,7 @@ async function fetchCalendar(interactive){
   const cals = (cl.items || []).filter(c => !/#(holiday|contacts)@/.test(c.id) && calKind(c.summary || ''));
   const all = await Promise.all(cals.map(async c => {
     const j = await jget(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=20&timeMin=${encodeURIComponent(a.toISOString())}&timeMax=${encodeURIComponent(b.toISOString())}`);
-    return (j.items || []).filter(e => e.status !== 'cancelled' && (e.eventType || 'default') === 'default' && !/cumplea/i.test(e.summary || '')).map(e => ({cal: c.summary || '', title: e.summary || '', start: e.start && e.start.dateTime || null}));
+    return (j.items || []).filter(e => e.status !== 'cancelled' && (e.eventType || 'default') === 'default' && !/cumplea/i.test(e.summary || '')).map(e => ({cal: c.summary || '', title: e.summary || '', start: e.start && e.start.dateTime || null, end: e.end && e.end.dateTime || null}));
   }));
   const ev = all.flat().sort((x, y) => (x.start || '') < (y.start || '') ? -1 : 1);
   const r = calSummary(ev);
@@ -1000,27 +1002,45 @@ const renderBuildIfActive = () => { if($('#v-build').classList.contains('active'
 
 /* ---------- Clima (Open-Meteo, gratis y sin cuenta) ---------- */
 let WX = null, WXLOAD = true;
+/* Ventana del clima: clases = 6–13 h; evento familiar = 3 h antes y después; sin eventos = 6–13 h */
+function wxWindow(){
+  let from = 6, to = 13;
+  const items = CAL.items || [];
+  const fam = items.filter(i => i.k === 'fam' && i.sh != null);
+  if(fam.length){
+    const f = Math.min(...fam.map(i => i.sh)) - 3, t = Math.max(...fam.map(i => i.eh)) + 3;
+    if(items.some(i => i.k === 'uni')){ from = Math.min(from, f); to = Math.max(to, t); } else { from = f; to = t; }
+  }
+  return {from: Math.max(0, Math.floor(from)), to: Math.min(23, Math.ceil(to))};
+}
+function wxStats(){
+  if(!WX || !WX.T) return null;
+  const w = wxWindow(), idx = [];
+  for(let h = w.from; h <= w.to; h++) idx.push(h);
+  const T = idx.map(h => WX.T[h]), P = idx.map(h => WX.P[h] || 0);
+  if(!T.length || T.some(v => v == null)) return null;
+  const wt = idx.map((h, k) => k < 4 ? 1.5 : 1);
+  const t = T.reduce((a, v, k) => a + v * wt[k], 0) / wt.reduce((a, v) => a + v, 0);
+  return {min: Math.min(...T), max: Math.max(...T), t, pop: Math.max(...P), from: w.from, to: w.to};
+}
 function weatherLabel(){
-  if(!WX) return WXLOAD ? 'Cargando clima…' : 'Clima no disponible';
-  return `6–13 h · ${Math.round(WX.min)}°–${Math.round(WX.max)}°` + (WX.pop >= 30 ? ` · Lluvia ${Math.round(WX.pop)}%` : '');
+  const w = wxStats();
+  if(!w) return WXLOAD ? 'Cargando clima…' : 'Clima no disponible';
+  return `${w.from}–${w.to} h · ${Math.round(w.min)}°–${Math.round(w.max)}°` + (w.pop >= 30 ? ` · Lluvia ${Math.round(w.pop)}%` : '');
 }
 async function loadWeather(){
   const today = dayKey(new Date());
   try{
-    const c = JSON.parse(localStorage.getItem('hv-wx2') || 'null');
+    const c = JSON.parse(localStorage.getItem('hv-wx3') || 'null');
     if(c && c.day === today){ WX = c; }
     if(c && c.day === today && Date.now() - c.at < 3 * 3600e3) return;
   }catch(e){}
   try{
     const r = await withTimeout(fetch('https://api.open-meteo.com/v1/forecast?latitude=20.5888&longitude=-100.3899&hourly=temperature_2m,precipitation_probability&timezone=America%2FMexico_City&forecast_days=1'), 8000);
     const j = await r.json(), h = j.hourly;
-    const idx = [6,7,8,9,10,11,12,13];
-    const T = idx.map(i => h.temperature_2m[i]), P = idx.map(i => h.precipitation_probability[i] || 0);
-    if(T.some(v => v == null)) throw new Error('wx');
-    const wts = idx.map(i => i <= 9 ? 1.5 : 1);
-    const t = T.reduce((a, v, k) => a + v * wts[k], 0) / wts.reduce((a, v) => a + v, 0);
-    WX = {day: today, at: Date.now(), min: Math.min(...T), max: Math.max(...T), t, pop: Math.max(...P)};
-    try{ localStorage.setItem('hv-wx2', JSON.stringify(WX)); }catch(e){}
+    if(!h || !h.temperature_2m || h.temperature_2m.length < 24) throw new Error('wx');
+    WX = {day: today, at: Date.now(), T: h.temperature_2m.slice(0, 24), P: h.precipitation_probability.slice(0, 24).map(v => v || 0)};
+    try{ localStorage.setItem('hv-wx3', JSON.stringify(WX)); }catch(e){}
   }catch(e){}
 }
 function refreshSuggestion(){

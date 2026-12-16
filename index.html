@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F3D35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hilvana">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Hilvana</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Sistema de diseño: Perchero ---------- */
+:root{
+  --paper:#F3EFE7; --surface:#FBF9F4; --ink:#1C2320; --muted:#6B716C; --line:#E2DCCF;
+  --green:#1F3D35; --gold:#A8854A; --wash:#ECE7DC; --danger:#9B2C2C;
+  --r-sm:10px; --r-md:16px; --r-lg:24px;
+  --shadow:0 1px 2px rgba(28,35,32,.06),0 10px 28px rgba(28,35,32,.09);
+  --ease:cubic-bezier(.2,.7,.2,1); --dur:340ms;
+  --font-display:"Fraunces",Georgia,serif; --font-ui:"Instrument Sans",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-ui);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;padding-bottom:112px;position:relative}
+.muted{color:var(--muted);font-size:14px;margin:4px 0 0}
+.kicker{margin:0 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
+
+/* Header */
+.top{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 0}
+.brand-mark{font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--green);letter-spacing:-.01em}
+.top-meta{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.head{padding:22px 20px 16px}
+.head h2{font-family:var(--font-display);font-weight:600;font-size:32px;letter-spacing:-.015em;margin:0;line-height:1.1}
+
+/* Vistas */
+.view{display:none}
+.view.active{display:block;animation:fade .3s var(--ease)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* Chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 20px 16px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;font-size:13px;white-space:nowrap;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+
+/* Tarjetas */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 20px}
+.card{background:var(--surface);border:0;border-radius:var(--r-md);overflow:hidden;text-align:left;padding:0;box-shadow:var(--shadow);cursor:pointer;animation:rise var(--dur) var(--ease) both;animation-delay:calc(var(--i,0)*45ms);transition:transform .2s var(--ease)}
+.card:active{transform:scale(.97)}
+.ph{aspect-ratio:3/4;background:var(--wash)}
+.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.meta{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.name{font-weight:600;font-size:14px}
+.collage{display:grid;grid-template-columns:1fr 1fr;gap:2px;aspect-ratio:1;background:var(--wash)}
+.collage img{width:100%;height:100%;object-fit:cover;display:block}
+.empty{grid-column:1/-1;text-align:center;padding:48px 20px}
+.em-t{font-family:var(--font-display);font-size:20px;margin:0 0 6px}
+
+/* Armar: carruseles */
+.row{padding:4px 0 12px}
+.row header{display:flex;justify-content:space-between;align-items:baseline;padding:0 20px}
+.row h3{font-family:var(--font-display);font-size:20px;font-weight:600;margin:0}
+.count{font-size:12px;color:var(--muted)}
+.hint{margin:0;padding:0 20px;font-size:14px;color:var(--muted)}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px calc(50% - 80px) 14px;position:relative;scrollbar-width:none;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar{display:none}
+.slide{flex:0 0 160px;scroll-snap-align:center;display:flex;flex-direction:column;gap:8px;position:relative;cursor:pointer;animation:rise var(--dur) var(--ease) both;animation-delay:calc(var(--i,0)*40ms)}
+.slide img{width:160px;height:200px;object-fit:contain;border-radius:var(--r-md);background:var(--wash);transition:transform var(--dur) var(--ease),opacity var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.slide span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slide:not(.sel) img{transform:scale(.92);opacity:.6}
+.slide.sel img{transform:scale(1);opacity:1;box-shadow:var(--shadow);outline:2px solid var(--green);outline-offset:3px}
+.slide.sel span{color:var(--ink);font-weight:600}
+.build-actions{display:flex;gap:10px;padding:8px 20px 0}
+.build-actions .btn{flex:1}
+
+/* Botones */
+.btn{border:1px solid transparent;border-radius:999px;padding:13px 20px;font-weight:600;cursor:pointer;transition:transform .15s var(--ease),background .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--green);color:#fff}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.danger{background:transparent;border-color:#E3BDBD;color:var(--danger)}
+.block{width:100%;margin-top:10px;display:block}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:20px;cursor:pointer}
+
+.fab{position:fixed;right:max(20px,calc(50% - 220px));bottom:92px;width:56px;height:56px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:30px;line-height:1;box-shadow:var(--shadow);cursor:pointer;z-index:12;transition:transform .25s var(--ease)}
+.fab:active{transform:scale(.92)}
+
+/* Barra inferior */
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(251,249,244,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.tab{background:none;border:0;padding:16px 4px;font-size:13px;color:var(--muted);cursor:pointer;transition:color .25s}
+.tab.active{color:var(--green);font-weight:600}
+.ind{position:absolute;top:0;left:0;width:25%;height:2px;background:var(--green);transform:translateX(calc(var(--idx,0)*100%));transition:transform 420ms var(--ease)}
+
+/* Hojas */
+.scrim{position:fixed;inset:0;background:rgba(28,35,32,.35);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:480px;transform:translate(-50%,105%);background:var(--surface);border-radius:var(--r-lg) var(--r-lg) 0 0;max-height:88dvh;overflow:auto;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transition:transform 380ms var(--ease);z-index:30;box-shadow:0 -10px 40px rgba(0,0,0,.12)}
+.sheet.open{transform:translate(-50%,0)}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 12px}
+.sheet h3{font-family:var(--font-display);font-size:24px;font-weight:600;margin:2px 0 2px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);margin-top:14px}
+.field input,.field select{font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--green)}
+.photo-drop{display:flex;align-items:center;justify-content:center;min-height:200px;border:1.5px dashed #C9C0AE;border-radius:var(--r-md);background:var(--wash);cursor:pointer;overflow:hidden;color:var(--muted);font-size:14px;text-align:center;padding:12px}
+.photo-drop img{width:100%;max-height:320px;object-fit:contain;display:block}
+.item-view img{width:100%;max-height:380px;object-fit:contain;background:var(--wash);border-radius:var(--r-md);display:block;margin-bottom:12px}
+.mini-row{display:flex;gap:8px;margin:12px 0}
+.mini-row img,.sum-row img{width:56px;height:70px;object-fit:contain;background:var(--wash);border-radius:var(--r-sm)}
+.sum-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.sum-row{display:flex;align-items:center;gap:14px;padding:10px;background:var(--paper);border-radius:var(--r-md)}
+.sum-row img{width:64px;height:80px}
+.sum-row>div{display:flex;flex-direction:column;gap:2px}
+.pick-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--paper);text-align:left;margin-top:10px;cursor:pointer;transition:transform .15s var(--ease)}
+.pick-row:active{transform:scale(.98)}
+.pick-row img{width:52px;height:64px;object-fit:cover;border-radius:var(--r-sm)}
+.pick-row>span{display:flex;flex-direction:column;gap:2px}
+
+/* Calendario */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:0 20px 12px;font-family:var(--font-display);font-size:18px}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 20px 6px;font-size:11px;color:var(--muted);text-align:center;letter-spacing:.06em}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 20px}
+.day{position:relative;aspect-ratio:.72;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;padding:0;cursor:pointer;animation:rise .4s var(--ease) both;animation-delay:calc(var(--i,0)*12ms)}
+.day.blank{visibility:hidden}
+.day .dn{position:absolute;top:5px;left:6px;z-index:2;font-size:12px;padding:0 4px;border-radius:6px}
+.day img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.day.planned .dn{background:var(--surface)}
+.day.today{outline:2px solid var(--gold);outline-offset:1px}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s var(--ease);z-index:40;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand-mark">Hilvana</span>
+    <span class="top-meta"><span id="status"></span><button class="chip" id="loginBtn" hidden>Entrar Con Google</button><button class="chip" id="installBtn" hidden>Instalar App</button></span>
+  </header>
+
+  <main>
+    <section class="view active" data-view="closet" id="v-closet">
+      <div class="head"><p class="kicker">Tu Colección</p><h2>Mi Clóset</h2></div>
+      <nav class="chips" id="filters"></nav>
+      <div class="grid" id="closet"></div>
+    </section>
+
+    <section class="view" data-view="build" id="v-build">
+      <div class="head"><p class="kicker">Desliza Y Combina</p><h2>Armar Outfit</h2></div>
+      <div id="build"></div>
+    </section>
+
+    <section class="view" data-view="outfits" id="v-outfits">
+      <div class="head"><p class="kicker">Looks Guardados</p><h2>Mis Outfits</h2></div>
+      <div class="grid" id="outfits"></div>
+    </section>
+
+    <section class="view" data-view="cal" id="v-cal">
+      <div class="head"><p class="kicker">Planeación</p><h2>Calendario</h2></div>
+      <div class="cal-nav">
+        <button class="icon-btn" data-act="prev-month" aria-label="Mes anterior">‹</button>
+        <strong id="monthLabel"></strong>
+        <button class="icon-btn" data-act="next-month" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="wd"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
+      <div class="grid7" id="cal"></div>
+    </section>
+  </main>
+
+  <button class="fab" data-act="add" aria-label="Agregar prenda">+</button>
+
+  <nav class="tabbar">
+    <span class="ind"></span>
+    <button class="tab active" data-tab="closet">Clóset</button>
+    <button class="tab" data-tab="build">Armar</button>
+    <button class="tab" data-tab="outfits">Outfits</button>
+    <button class="tab" data-tab="cal">Calendario</button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="fb.js" defer></script>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const CATS = [
+  {id:'sup', label:'Superior'},
+  {id:'inf', label:'Inferior'},
+  {id:'cal', label:'Calzado'},
+  {id:'acc', label:'Accesorios'}
+];
+let S = {items:[], outfits:[], plan:{}, draft:{}};
+let filter = 'all';
+let calRef = new Date(); calRef.setDate(1);
+let pendingImg = null;
+let persistOK = true;
+let saveTimer = null;
+
+/* ---------- Utilidades ---------- */
+const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const catLabel = id => CATS.find(c => c.id === id)?.label || '';
+const imgOf = id => S.items.find(i => i.id === id)?.img || '';
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const titleCase = s => s.split(' ').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+/* ---------- Persistencia (IndexedDB, para fotos reales) ---------- */
+function idb(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('perchero', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function kvGet(k){
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const q = db.transaction('kv').objectStore('kv').get(k);
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+}
+async function kvSet(k, v){
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const t = db.transaction('kv', 'readwrite');
+    t.objectStore('kv').put(v, k);
+    t.oncomplete = res;
+    t.onerror = () => rej(t.error);
+  });
+}
+/* ---------- Nube: Firebase (Firestore + inicio con Google). Datos y fotos por usuario; sigue funcionando sin conexión ---------- */
+let ME = null, sent = {}, metaSent = '', cloudBusy = false, cloudAgain = false;
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+const itemsPath = () => 'users/' + ME + '/data';
+const metaOf = () => ({kind:'meta', outfits:S.outfits, plan:S.plan, draft:S.draft, seeded:S.seeded || [], usage:S.usage || {}, log:S.log || {}, draftDay:S.draftDay || ''});
+const setStatus = t => { $('#status').textContent = t; };
+const renderAll = () => { renderCloset(); renderBuild(); renderOutfits(); renderCal(); };
+
+async function cloudLoad(){
+  const docs = await withTimeout(window.FB.list(itemsPath()), 12000);
+  const items = [], meta = {};
+  docs.forEach(v => {
+    if(!v) return;
+    if(v.kind === 'meta') Object.assign(meta, v);
+    else if(v.id) items.push(v);
+  });
+  if(!items.length && !meta.kind) return false;
+  S.items = items;
+  S.outfits = meta.outfits || [];
+  S.plan = meta.plan || {};
+  S.draft = meta.draft || {};
+  S.seeded = meta.seeded || [];
+  S.usage = meta.usage || {};
+  S.log = meta.log || {};
+  S.draftDay = meta.draftDay || '';
+  sent = {};
+  items.forEach(it => { sent[it.id] = JSON.stringify(it); });
+  metaSent = JSON.stringify(metaOf());
+  try{ await kvSet('state', S); }catch(e){}
+  return true;
+}
+
+async function cloudPush(){
+  if(!ME || !window.FB) return;
+  if(!navigator.onLine){ setStatus('Sin conexión'); return; }
+  if(cloudBusy){ cloudAgain = true; return; }
+  cloudBusy = true;
+  try{
+    const now = {};
+    for(const it of S.items){
+      const j = JSON.stringify(it);
+      now[it.id] = j;
+      if(sent[it.id] !== j){ await withTimeout(window.FB.set(itemsPath() + '/' + it.id, it), 20000); sent[it.id] = j; }
+    }
+    for(const id of Object.keys(sent)){
+      if(!now[id]){ await withTimeout(window.FB.del(itemsPath() + '/' + id), 20000); delete sent[id]; }
+    }
+    const mj = JSON.stringify(metaOf());
+    if(mj !== metaSent){ await withTimeout(window.FB.set(itemsPath() + '/meta', metaOf()), 20000); metaSent = mj; }
+    setStatus('Sincronizado');
+  }catch(e){
+    setStatus('Sin conexión');
+  }finally{
+    cloudBusy = false;
+    if(cloudAgain){ cloudAgain = false; cloudPush(); }
+  }
+}
+
+async function onUser(u){
+  const login = $('#loginBtn');
+  if(!u){ ME = null; login.hidden = false; setStatus(''); return; }
+  ME = u.uid; login.hidden = true; setStatus('Sincronizando…');
+  try{
+    if(await cloudLoad()){ seedCatalog(); dailyRollover(); renderAll(); }
+    cloudPush();
+  }catch(e){ setStatus('Sin conexión'); }
+}
+
+async function load(){
+  try{
+    const d = await kvGet('state');
+    if(d) S = {...S, ...d};
+  }catch(e){
+    persistOK = false;
+  }
+  setStatus(persistOK ? '' : 'Solo en esta sesión');
+}
+
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{ await kvSet('state', S); }
+    catch(e){ persistOK = false; setStatus('Solo en esta sesión'); }
+    cloudPush();
+  }, 300);
+}
+window.addEventListener('online', () => save());
+
+/* ---------- Fotos: se redimensionan para no pesar de más ---------- */
+function readPhoto(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('foto')); };
+    img.src = url;
+  });
+}
+
+/* ---------- Hojas ---------- */
+function openSheet(html){
+  $('#sheetBody').innerHTML = html;
+  $('#scrim').classList.add('on');
+  $('#sheet').classList.add('open');
+  $('#sheet').scrollTop = 0;
+}
+function closeSheet(){
+  $('#scrim').classList.remove('on');
+  $('#sheet').classList.remove('open');
+  pendingImg = null;
+}
+
+/* ---------- Render: Clóset ---------- */
+function renderCloset(){
+  $('#filters').innerHTML = [{id:'all', label:'Todas'}, ...CATS]
+    .map(c => `<button class="chip${filter === c.id ? ' on' : ''}" data-f="${c.id}">${c.label}</button>`).join('');
+  const list = S.items.filter(i => filter === 'all' || i.cat === filter);
+  $('#closet').innerHTML = list.length
+    ? list.map((it, i) => `
+        <button class="card" style="--i:${i}" data-item="${it.id}">
+          <div class="ph"><img src="${it.img}" alt="${esc(it.name)}"></div>
+          <div class="meta"><span class="brand">${esc(it.brand) || 'Sin Marca'}</span><span class="name">${esc(it.name)}</span></div>
+        </button>`).join('')
+    : `<div class="empty"><p class="em-t">Tu Clóset Está Vacío</p><p class="muted">Toca + para subir tu primera prenda.</p></div>`;
+}
+
+/* ---------- Render: Armar (carruseles con snap) ---------- */
+function renderBuild(){
+  CATS.forEach(c => {
+    const its = S.items.filter(i => i.cat === c.id).sort(byFreshness);
+    if(its.length && !its.some(i => i.id === S.draft[c.id])) S.draft[c.id] = its[0].id;
+  });
+  let html = '';
+  CATS.forEach(c => {
+    const its = S.items.filter(i => i.cat === c.id).sort(byFreshness);
+    if(!its.length){
+      html += `<section class="row"><header><h3>${c.label}</h3></header><p class="hint">Aún no hay ${c.label.toLowerCase()}. Súbelas desde Mi Clóset.</p></section>`;
+      return;
+    }
+    html += `<section class="row">
+      <header><h3>${c.label}</h3><span class="count">${its.length} ${its.length === 1 ? 'prenda' : 'prendas'}</span></header>
+      <div class="strip" data-strip="${c.id}">
+        ${its.map((it, i) => `
+          <div class="slide${S.draft[c.id] === it.id ? ' sel' : ''}" data-id="${it.id}" style="--i:${i}">
+            <img src="${it.img}" alt="${esc(it.name)}">
+            <span>${esc(it.name)}</span>
+          </div>`).join('')}
+      </div>
+    </section>`;
+  });
+  html += `<div class="build-actions">
+    <button class="btn ghost" data-act="clear-draft">Limpiar</button>
+    <button class="btn primary" data-act="save-draft">Guardar Outfit</button>
+  </div>`;
+  $('#build').innerHTML = html;
+  $$('[data-strip]').forEach(s => {
+    const sel = s.querySelector('.sel');
+    if(sel) requestAnimationFrame(() => { s.scrollLeft = sel.offsetLeft + sel.offsetWidth/2 - s.clientWidth/2; });
+  });
+}
+// Al deslizar, el slide más centrado queda seleccionado
+document.addEventListener('scroll', e => {
+  const s = e.target;
+  if(!(s instanceof HTMLElement) || !s.dataset.strip) return;
+  clearTimeout(s._t);
+  s._t = setTimeout(() => {
+    const center = s.scrollLeft + s.clientWidth/2;
+    const slides = [...s.querySelectorAll('.slide')];
+    let best = null, bd = Infinity;
+    slides.forEach(el => {
+      const d = Math.abs(el.offsetLeft + el.offsetWidth/2 - center);
+      if(d < bd){ bd = d; best = el; }
+    });
+    if(!best) return;
+    slides.forEach(el => el.classList.toggle('sel', el === best));
+    const cat = s.dataset.strip;
+    if(S.draft[cat] !== best.dataset.id){ S.draft[cat] = best.dataset.id; save(); }
+  }, 80);
+}, true);
+
+function buildPicks(){
+  const p = {};
+  CATS.forEach(c => {
+    const id = S.draft[c.id];
+    if(id && S.items.some(i => i.id === id)) p[c.id] = id;
+  });
+  return p;
+}
+
+/* ---------- Render: Outfits ---------- */
+function renderOutfits(){
+  const el = $('#outfits');
+  if(!S.outfits.length){
+    el.innerHTML = `<div class="empty"><p class="em-t">Aún No Tienes Outfits</p><p class="muted">Arma uno en la pestaña Armar y guárdalo aquí.</p></div>`;
+    return;
+  }
+  el.innerHTML = S.outfits.map((o, i) => {
+    const ims = Object.values(o.picks).slice(0,4).map(imgOf).filter(Boolean);
+    return `<button class="card" style="--i:${i}" data-outfit="${o.id}">
+      <div class="collage">${ims.map(s => `<img src="${s}" alt="">`).join('')}</div>
+      <div class="meta"><span class="brand">${Object.keys(o.picks).length} prendas</span><span class="name">${esc(o.name)}</span></div>
+    </button>`;
+  }).join('');
+}
+
+/* ---------- Render: Calendario ---------- */
+function renderCal(){
+  const y = calRef.getFullYear(), m = calRef.getMonth();
+  $('#monthLabel').textContent = titleCase(calRef.toLocaleDateString('es-MX', {month:'long', year:'numeric'}));
+  const first = (new Date(y, m, 1).getDay() + 6) % 7;
+  const days = new Date(y, m+1, 0).getDate();
+  const todayKey = dayKey(new Date());
+  let html = '';
+  for(let i = 0; i < first; i++) html += `<span class="day blank"></span>`;
+  for(let d = 1; d <= days; d++){
+    const key = dayKey(new Date(y, m, d));
+    const o = S.outfits.find(x => x.id === S.plan[key]);
+    const thumb = o ? imgOf(Object.values(o.picks)[0]) : '';
+    html += `<button class="day${key === todayKey ? ' today' : ''}${o ? ' planned' : ''}" style="--i:${d}" data-day="${key}">
+      <span class="dn">${d}</span>${thumb ? `<img src="${thumb}" alt="">` : ''}
+    </button>`;
+  }
+  $('#cal').innerHTML = html;
+}
+
+function openDay(key){
+  const [y, m, d] = key.split('-').map(Number);
+  const label = titleCase(new Date(y, m-1, d).toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}));
+  const cur = S.plan[key];
+  const list = S.outfits.length
+    ? S.outfits.map(o => {
+        const first = imgOf(Object.values(o.picks)[0]);
+        return `<button class="pick-row" data-pick="${o.id}" data-key="${key}">
+          ${first ? `<img src="${first}" alt="">` : ''}
+          <span><span class="brand">${Object.keys(o.picks).length} prendas</span><span class="name">${esc(o.name)}</span></span>
+        </button>`;
+      }).join('')
+    : `<p class="muted">Aún no tienes outfits. Arma uno en la pestaña Armar.</p>`;
+  openSheet(`<h3>${label}</h3><p class="muted">Elige Un Outfit Para Este Día</p>${list}
+    ${cur ? `<button class="btn ghost block" data-act="clear-plan" data-key="${key}">Quitar Outfit Del Día</button>` : ''}`);
+}
+
+/* ---------- Hojas de contenido ---------- */
+function openAdd(){
+  pendingImg = null;
+  openSheet(`<h3>Nueva Prenda</h3>
+    <form id="addForm">
+      <label class="photo-drop">
+        <input type="file" id="fileIn" accept="image/*" hidden>
+        <span id="dropLabel">Toca para elegir una foto</span>
+        <img id="prev" alt="" hidden>
+      </label>
+      <label class="field">Nombre<input name="name" required maxlength="40" placeholder="Blazer azul marino" autocomplete="off"></label>
+      <label class="field">Marca<input name="brand" maxlength="30" placeholder="Zara" autocomplete="off"></label>
+      <label class="field">Categoría
+        <select name="cat">${CATS.map(c => `<option value="${c.id}">${c.label}</option>`).join('')}</select>
+      </label>
+      <button class="btn primary block" type="submit">Guardar Prenda</button>
+    </form>`);
+}
+
+function openItem(id){
+  const it = S.items.find(i => i.id === id);
+  if(!it) return;
+  openSheet(`<div class="item-view"><img src="${it.img}" alt="${esc(it.name)}"></div>
+    <p class="brand">${esc(it.brand) || 'Sin Marca'}</p>
+    <h3>${esc(it.name)}</h3>
+    <p class="muted">${catLabel(it.cat)}</p>
+    <button class="btn danger block" data-act="del-item" data-id="${id}">Eliminar Prenda</button>
+    <button class="btn ghost block" data-act="close">Cerrar</button>`);
+}
+
+function openOutfit(id){
+  const o = S.outfits.find(x => x.id === id);
+  if(!o) return;
+  const rows = CATS.filter(c => o.picks[c.id]).map(c => {
+    const it = S.items.find(i => i.id === o.picks[c.id]);
+    return it ? `<div class="sum-row"><img src="${it.img}" alt=""><div><span class="brand">${c.label}</span><span class="name">${esc(it.name)}</span></div></div>` : '';
+  }).join('');
+  openSheet(`<h3>${esc(o.name)}</h3>
+    <p class="muted">Resumen Del Outfit · ${Object.keys(o.picks).length} prendas</p>
+    <div class="sum-list">${rows}</div>
+    <button class="btn danger block" data-act="del-outfit" data-id="${id}">Eliminar Outfit</button>
+    <button class="btn ghost block" data-act="close">Cerrar</button>`);
+}
+
+function openSaveOutfit(){
+  const p = buildPicks();
+  if(!Object.keys(p).length) return toast('Elige al menos una prenda');
+  const thumbs = Object.values(p).map(id => `<img src="${imgOf(id)}" alt="">`).join('');
+  openSheet(`<h3>Guardar Outfit</h3>
+    <div class="mini-row">${thumbs}</div>
+    <form id="outfitForm">
+      <label class="field">Nombre del outfit<input name="name" required maxlength="40" placeholder="Junta Con Blazer" autocomplete="off"></label>
+      <button class="btn primary block" type="submit">Guardar Outfit</button>
+    </form>`);
+}
+
+/* ---------- Acciones ---------- */
+function addItem(form){
+  if(!pendingImg) return toast('Primero elige una foto');
+  const fd = new FormData(form);
+  const name = (fd.get('name') || '').trim();
+  if(!name) return toast('Ponle un nombre a la prenda');
+  S.items.push({
+    id: uid(), name,
+    brand: (fd.get('brand') || '').trim(),
+    cat: fd.get('cat'),
+    img: pendingImg,
+    created: Date.now()
+  });
+  pendingImg = null;
+  save();
+  closeSheet();
+  renderCloset(); renderBuild(); renderOutfits(); renderCal();
+  toast('Prenda guardada');
+}
+
+function deleteItem(id){
+  S.items = S.items.filter(i => i.id !== id);
+  S.outfits.forEach(o => Object.keys(o.picks).forEach(k => { if(o.picks[k] === id) delete o.picks[k]; }));
+  Object.keys(S.draft).forEach(k => { if(S.draft[k] === id) delete S.draft[k]; });
+  cleanupOutfits();
+  save(); closeSheet();
+  renderCloset(); renderBuild(); renderOutfits(); renderCal();
+  toast('Prenda eliminada');
+}
+
+function cleanupOutfits(){
+  const keep = new Set(S.outfits.filter(o => Object.keys(o.picks).length).map(o => o.id));
+  S.outfits = S.outfits.filter(o => keep.has(o.id));
+  Object.keys(S.plan).forEach(k => { if(!keep.has(S.plan[k])) delete S.plan[k]; });
+}
+
+function deleteOutfit(id){
+  S.outfits = S.outfits.filter(o => o.id !== id);
+  Object.keys(S.plan).forEach(k => { if(S.plan[k] === id) delete S.plan[k]; });
+  save(); closeSheet();
+  renderOutfits(); renderCal();
+  toast('Outfit eliminado');
+}
+
+function saveOutfit(form){
+  const name = (new FormData(form).get('name') || '').trim();
+  if(!name) return;
+  S.outfits.unshift({id: uid(), name, picks: buildPicks(), created: Date.now()});
+  save(); closeSheet();
+  setTab('outfits');
+  toast('Outfit guardado');
+}
+
+function armed(el, fn){
+  if(el.dataset.armed) return fn();
+  el.dataset.armed = '1';
+  el.textContent = 'Confirmar Eliminación';
+}
+
+function action(el){
+  const a = el.dataset.act, id = el.dataset.id;
+  switch(a){
+    case 'add': return openAdd();
+    case 'close': return closeSheet();
+    case 'prev-month': calRef.setMonth(calRef.getMonth()-1); return renderCal();
+    case 'next-month': calRef.setMonth(calRef.getMonth()+1); return renderCal();
+    case 'del-item': return armed(el, () => deleteItem(id));
+    case 'del-outfit': return armed(el, () => deleteOutfit(id));
+    case 'clear-draft': S.draft = {}; save(); return renderBuild();
+    case 'save-draft': return openSaveOutfit();
+    case 'clear-plan': delete S.plan[el.dataset.key]; save(); closeSheet(); return renderCal();
+  }
+}
+
+/* ---------- Navegación ---------- */
+function setTab(name){
+  $$('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
+  $$('.tab').forEach((t, i) => {
+    const on = t.dataset.tab === name;
+    t.classList.toggle('active', on);
+    if(on) $('.tabbar').style.setProperty('--idx', i);
+  });
+  if(name === 'closet') renderCloset();
+  if(name === 'build') renderBuild();
+  if(name === 'outfits') renderOutfits();
+  if(name === 'cal') renderCal();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const tab = t.closest('.tab');        if(tab) return setTab(tab.dataset.tab);
+  const chip = t.closest('[data-f]');   if(chip){ filter = chip.dataset.f; return renderCloset(); }
+  const item = t.closest('[data-item]');if(item) return openItem(item.dataset.item);
+  const out = t.closest('[data-outfit]');if(out) return openOutfit(out.dataset.outfit);
+  const slide = t.closest('.slide');
+  if(slide){
+    const s = slide.parentElement;
+    s.scrollTo({left: slide.offsetLeft + slide.offsetWidth/2 - s.clientWidth/2, behavior:'smooth'});
+    return;
+  }
+  const day = t.closest('[data-day]');  if(day) return openDay(day.dataset.day);
+  const pick = t.closest('[data-pick]');
+  if(pick){
+    S.plan[pick.dataset.key] = pick.dataset.pick;
+    save(); closeSheet(); renderCal();
+    toast('Outfit planeado');
+    return;
+  }
+  const act = t.closest('[data-act]');  if(act) return action(act);
+  if(t.id === 'scrim') closeSheet();
+});
+
+document.addEventListener('change', async e => {
+  if(e.target.id !== 'fileIn') return;
+  const f = e.target.files[0];
+  if(!f) return;
+  try{
+    pendingImg = await readPhoto(f);
+    const p = $('#prev');
+    p.src = pendingImg;
+    p.hidden = false;
+    $('#dropLabel').hidden = true;
+  }catch(err){
+    toast('No pude leer esa foto');
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if(e.target.id === 'addForm') addItem(e.target);
+  if(e.target.id === 'outfitForm') saveOutfit(e.target);
+});
+
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSheet(); });
+
+/* ---------- Inicio ---------- */
+const SEED = [{"seed": "cat-01", "name": "Sudadera Gris Con Capucha", "brand": "Runza Autopartes", "cat": "sup", "img": "assets/01.webp"}, {"seed": "cat-02", "name": "Suéter Café Cuello Chal", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/02.webp"}, {"seed": "cat-03", "name": "Sudadera Roja Medio Cierre", "brand": "The North Face", "cat": "sup", "img": "assets/03.webp"}, {"seed": "cat-04", "name": "Sudadera Azul Cuello Redondo", "brand": "Gap", "cat": "sup", "img": "assets/04.webp"}, {"seed": "cat-05", "name": "Chaqueta Deportiva Negra Bélgica", "brand": "Adidas", "cat": "sup", "img": "assets/05-corregida.webp"}, {"seed": "cat-06", "name": "Chaqueta Deportiva Blanca", "brand": "Adidas", "cat": "sup", "img": "assets/06.webp"}, {"seed": "cat-07", "name": "Chamarra Azul Marino Con Cuadros", "brand": "Banana Republic", "cat": "sup", "img": "assets/07.webp"}, {"seed": "cat-08", "name": "Chamarra De Mezclilla Beige", "brand": "C&A", "cat": "sup", "img": "assets/08.webp"}, {"seed": "cat-09", "name": "Chamarra De Mezclilla Azul Claro", "brand": "Next & Co", "cat": "sup", "img": "assets/09.webp"}, {"seed": "cat-10", "name": "Camisa Blanca De Vestir Cuello Italiano", "brand": "Banana Republic", "cat": "sup", "img": "assets/10.webp"}, {"seed": "cat-11", "name": "Camisa De Cuadritos Beige", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/11.webp"}, {"seed": "cat-12", "name": "Camisa Oxford Blanca Button-Down", "brand": "American Eagle", "cat": "sup", "img": "assets/12.webp"}, {"seed": "cat-13", "name": "Polo Negra Tejida Cuello Abierto", "brand": "Scappino", "cat": "sup", "img": "assets/13.webp"}, {"seed": "cat-14", "name": "Polo Gris Oxford", "brand": "Burberry", "cat": "sup", "img": "assets/14.webp"}, {"seed": "cat-15", "name": "Polo Gris Jaspeada", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/15.webp"}, {"seed": "cat-16", "name": "Polo Blanca", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/16.webp"}, {"seed": "cat-17", "name": "Polo Azul Marino", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/17.webp"}, {"seed": "cat-18", "name": "Polo Deportiva Azul Marino", "brand": "The North Face", "cat": "sup", "img": "assets/18.webp"}, {"seed": "cat-19", "name": "Pantalón Chino Gris", "brand": "SONOMA", "cat": "inf", "img": "assets/19.webp"}, {"seed": "cat-20", "name": "Pantalón Chino Caqui", "brand": "GAP", "cat": "inf", "img": "assets/20.webp"}, {"seed": "cat-21", "name": "Pantalón Chino Beige", "brand": "H&M", "cat": "inf", "img": "assets/21.webp"}, {"seed": "cat-22", "name": "Jeans Negros Desgastados", "brand": "Springfield", "cat": "inf", "img": "assets/22.webp"}, {"seed": "cat-23", "name": "Jeans Índigo", "brand": "Levi's", "cat": "inf", "img": "assets/23.webp"}, {"seed": "cat-24", "name": "Saco Azul Marino", "brand": "Epsilon", "cat": "sup", "img": "assets/24.webp"}, {"seed": "cat-25", "name": "Camiseta Azul Marino Tommy", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/25.webp"}, {"seed": "cat-26", "name": "Camiseta Beige", "brand": "H&M", "cat": "sup", "img": "assets/26.webp"}, {"seed": "cat-27", "name": "Camiseta Gris Claro", "brand": "Under Armour", "cat": "sup", "img": "assets/27.webp"}, {"seed": "cat-28", "name": "Camiseta Negra Adidas", "brand": "Adidas", "cat": "sup", "img": "assets/28.webp"}, {"seed": "cat-29", "name": "Camiseta Negra Tommy", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/29.webp"}, {"seed": "cat-30", "name": "Suéter Burdeos Cable", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/30.webp"}, {"seed": "cat-31", "name": "Suéter Crema Cable", "brand": "That's It", "cat": "sup", "img": "assets/31.webp"}, {"seed": "cat-32", "name": "Suéter Camel Rayas", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/32.webp"}, {"seed": "cat-33", "name": "Suéter Olivo Cuello Alto", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/33.webp"}, {"seed": "cat-34", "name": "Tenis Negros Estampados", "brand": "Asics", "cat": "cal", "img": "assets/34.webp"}, {"seed": "cat-35", "name": "Tenis Blancos Estampados", "brand": "Asics", "cat": "cal", "img": "assets/35.webp"}, {"seed": "cat-36", "name": "Tenis Negros Amarillos", "brand": "Zegna", "cat": "cal", "img": "assets/36.webp"}, {"seed": "cat-37", "name": "Tenis Asics Retro Blancos", "brand": "Asics", "cat": "cal", "img": "assets/37.webp"}, {"seed": "cat-38", "name": "Tenis Nike Negros", "brand": "Nike", "cat": "cal", "img": "assets/38.webp"}, {"seed": "extra-nike-playera", "name": "Playera Verde Limón Dri-Fit", "brand": "Nike", "cat": "sup", "img": "assets/nike-playera.webp"}];
+
+/* Agrega el catálogo una sola vez: no duplica prendas con el mismo nombre ni revive las que el usuario borró. */
+function seedCatalog(){
+  S.seeded = S.seeded || [];
+  const done = new Set(S.seeded);
+  const names = new Set(S.items.map(i => i.name.toLowerCase()));
+  let added = 0;
+  SEED.forEach(s => {
+    const ya = S.items.find(i => i.id === s.seed);
+    if(ya && ya.img !== s.img){ ya.img = s.img; save(); }
+    if(ya && !ya.brand && s.brand){ ya.brand = s.brand; save(); }
+    if(done.has(s.seed)) return;
+    done.add(s.seed);
+    S.seeded.push(s.seed);
+    if(names.has(s.name.toLowerCase())) return;
+    S.items.push({id: s.seed, name: s.name, brand: s.brand, cat: s.cat, img: s.img, created: 0});
+    names.add(s.name.toLowerCase());
+    added++;
+  });
+  if(added){ save(); toast(added + ' prendas agregadas al clóset'); }
+}
+
+/* ---------- Rotación automática (sin botones): lo que quedó elegido al terminar el día se da por usado ---------- */
+function byFreshness(a, b){
+  const ua = (S.usage || {})[a.id] || {n:0, last:''}, ub = (S.usage || {})[b.id] || {n:0, last:''};
+  if(ua.last !== ub.last) return ua.last < ub.last ? -1 : 1;
+  return ua.n - ub.n;
+}
+function suggestToday(){
+  const d = {};
+  CATS.forEach(c => {
+    const its = S.items.filter(i => i.cat === c.id).sort(byFreshness);
+    if(its.length) d[c.id] = its[0].id;
+  });
+  return d;
+}
+function dailyRollover(){
+  const today = dayKey(new Date());
+  S.usage = S.usage || {}; S.log = S.log || {};
+  if(S.draftDay === today) return;
+  if(S.draftDay && S.draftDay < today && !S.log[S.draftDay]){
+    const picks = buildPicks();
+    if(Object.keys(picks).length){
+      S.log[S.draftDay] = picks;
+      Object.values(picks).forEach(id => {
+        const u = S.usage[id] || {n:0, last:''};
+        u.n++; if(!u.last || u.last < S.draftDay) u.last = S.draftDay;
+        S.usage[id] = u;
+      });
+    }
+  }
+  const keys = Object.keys(S.log).sort();
+  while(keys.length > 120) delete S.log[keys.shift()];
+  if(S.draftDay || !Object.keys(buildPicks()).length) S.draft = suggestToday();
+  S.draftDay = today;
+  save();
+}
+
+/* ---------- Instalar como app (PWA): el botón aparece cuando el navegador lo permite ---------- */
+let deferredInstall = null;
+function setupInstall(){
+  const btn = $('#installBtn');
+  if(matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; btn.hidden = false; });
+  window.addEventListener('appinstalled', () => { btn.hidden = true; deferredInstall = null; });
+  btn.onclick = async () => {
+    if(!deferredInstall) return;
+    deferredInstall.prompt();
+    try{ await deferredInstall.userChoice; }catch(e){}
+    deferredInstall = null; btn.hidden = true;
+  };
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+$('#loginBtn').onclick = () => {
+  if(!window.FB) return toast('Aún cargando, intenta de nuevo');
+  window.FB.signIn().catch(() => toast('No se pudo iniciar sesión'));
+};
+
+(async () => {
+  setupInstall();
+  await load();
+  seedCatalog();
+  dailyRollover();
+  save();
+  setTab('closet');
+  const hook = () => window.FB.onUser(onUser);
+  if(window.FB) hook(); else window.addEventListener('fb-ready', hook, {once:true});
+})();
+</script>
+</body>
+</html>

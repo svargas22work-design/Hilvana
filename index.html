@@ -51,7 +51,12 @@ button,input,select{font:inherit;color:inherit}
 .wx{font-size:12px;color:var(--muted)}
 .mode-row-unused{display:flex;gap:8px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}
 .why,.cal-note{margin:2px 0 6px;font-size:14px;color:var(--muted);line-height:1.4}
-.cal-note{color:var(--ink);font-weight:500}
+.agenda{margin:12px 0 10px;border-top:1px solid var(--ink)}
+.ag{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.ag-k{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.ag-t{font-family:var(--font-display);font-size:17px;color:var(--ink);text-align:right;line-height:1.25}
+.ag-tm{font-size:12px;color:var(--muted);white-space:nowrap}
+.ag-t:nth-last-child(1){grid-column:2 / 4}
 .today .btn{margin-top:6px}
 
 /* Vistas */
@@ -407,7 +412,7 @@ function renderBuild(){
   });
   let html = `<section class="today">
     <div class="today-top"><span class="kicker">${titleCase(new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}))}</span><span class="wx">${weatherLabel()}</span></div>
-    ${calConnected() && CAL.label ? `<p class="cal-note">${esc(CAL.label)}</p>` : ''}${USER && (!calConnected() || lsGet('hv-calneed') === '1') ? `<button class="chip" data-act="cal-connect">${calConnected() ? 'Actualizar Calendario' : 'Conectar Calendario'}</button>` : ''}
+    ${calConnected() && (CAL.items || []).length ? `<div class="agenda">${CAL.items.map(i => i.k === 'uni' ? `<div class="ag"><span class="ag-k">Calendario Escolar</span><span class="ag-t">Universidad</span></div>` : `<div class="ag"><span class="ag-k">Citas</span><span class="ag-t">${esc(i.title)}</span>${i.time ? `<span class="ag-tm">${esc(i.time)}</span>` : ''}</div>`).join('')}</div>` : ''}${USER && (!calConnected() || lsGet('hv-calneed') === '1') ? `<button class="chip" data-act="cal-connect">${calConnected() ? 'Actualizar Calendario' : 'Conectar Calendario'}</button>` : ''}
     <p class="why">${esc(whyText())}</p>
     <button class="btn ghost block" data-act="another">Otra Opción</button>
   </section>`;
@@ -728,7 +733,7 @@ function dailyRollover(){
   save();
 }
 
-let CAL = {mode:null, label:'', events:[]};
+let CAL = {mode:null, items:[], events:[]};
 /* ---------- Estilista: combina con criterio (color, formalidad, abrigo, clima y rotación) ---------- */
 // [color, formalidad 1-5, abrigo 0-2, tipo, acento llamativo]
 const TAGS = {
@@ -888,19 +893,16 @@ async function getToken(interactive){
     tc.requestAccessToken(interactive ? {prompt: lsGet('hv-calon') === '1' ? '' : 'consent'} : {prompt: 'none', ...(hint ? {hint} : {})});
   });
 }
-const calKind = n => /cita/i.test(n) ? 'cita' : /famil/i.test(n) ? 'salida' : /escolar|cronograma|univers|clase/i.test(n) ? 'uni' : /laboral|trabajo/i.test(n) ? 'work' : '';
+const calKind = n => /cita/i.test(n) ? 'cita' : /escolar|cronograma/i.test(n) ? 'uni' : '';
 function calSummary(ev){
-  const rank = {cita:3, salida:2, uni:1};
-  let mode = null;
-  ev.forEach(e => { const k = calKind(e.cal); if(rank[k] && (!mode || rank[k] > rank[mode])) mode = k; });
-  const shown = ev.filter(e => calKind(e.cal)).slice(0, 3).map(e => {
-    const tm = e.start ? new Date(e.start).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) + ' ' : '';
-    const ti = (e.title || e.cal).slice(0, 26);
-    return tm + ti;
-  });
-  const label = !ev.length ? 'Sin eventos hoy en tu calendario'
-    : shown.length ? 'En tu calendario: ' + shown.join(' · ') : 'Hoy tienes eventos que no cambian tu outfit';
-  return {mode, label};
+  const items = [];
+  if(ev.some(e => calKind(e.cal) === 'uni')) items.push({k:'uni'});
+  ev.filter(e => calKind(e.cal) === 'cita').slice(0, 3).forEach(e => items.push({
+    k:'cita', title: (e.title || 'Cita').slice(0, 40),
+    time: e.start ? new Date(e.start).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : ''
+  }));
+  const mode = items.some(i => i.k === 'cita') ? 'cita' : items.length ? 'uni' : null;
+  return {mode, items};
 }
 async function fetchCalendar(interactive){
   const tok = await getToken(interactive);
@@ -916,14 +918,14 @@ async function fetchCalendar(interactive){
   }));
   const ev = all.flat().sort((x, y) => (x.start || '') < (y.start || '') ? -1 : 1);
   const r = calSummary(ev);
-  CAL = {mode: r.mode, label: r.label, events: ev};
+  CAL = {mode: r.mode, items: r.items, events: ev};
   lsSet('hv-calon', '1'); lsSet('hv-calneed', '0');
-  lsSet('hv-calday', JSON.stringify({day: dayKey(new Date()), mode: r.mode, label: r.label}));
+  lsSet('hv-calday2', JSON.stringify({day: dayKey(new Date()), mode: r.mode, items: r.items}));
 }
 function loadCalCache(){
   try{
-    const c = JSON.parse(lsGet('hv-calday') || 'null');
-    if(c && c.day === dayKey(new Date())) CAL = {mode: c.mode, label: c.label, events: []};
+    const c = JSON.parse(lsGet('hv-calday2') || 'null');
+    if(c && c.day === dayKey(new Date())) CAL = {mode: c.mode, items: c.items || [], events: []};
   }catch(e){}
 }
 async function useGoogleToken(r){

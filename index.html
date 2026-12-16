@@ -291,7 +291,7 @@ async function cloudPush(){
       now[it.id] = j;
       if(sent[it.id] !== j){ await withTimeout(window.FB.set(itemsPath() + '/' + it.id, it), 20000); sent[it.id] = j; }
     }
-    for(const id of Object.keys(sent)){
+    if(S.items.length) for(const id of Object.keys(sent)){
       if(!now[id]){ await withTimeout(window.FB.del(itemsPath() + '/' + id), 20000); delete sent[id]; }
     }
     const mj = JSON.stringify(metaOf());
@@ -326,7 +326,7 @@ async function onUser(u){
   const av = $('#avatarBtn');
   if(!u){ ME = null; USER = null; login.hidden = false; av.hidden = true; av.innerHTML = ''; setStatus(''); return; }
   USER = {displayName:u.displayName, email:u.email, photoURL:u.photoURL};
-  ME = u.uid; login.hidden = true; av.hidden = false; av.innerHTML = avatarHTML(USER); setStatus('Sincronizando…');
+  ME = u.uid; login.hidden = true; av.hidden = false; av.innerHTML = avatarHTML(USER); setStatus('Sincronizando…'); renderBuildIfActive();
   try{
     if(await cloudLoad()){ seedCatalog(); dailyRollover(); renderAll(); }
     cloudPush();
@@ -407,7 +407,7 @@ function renderBuild(){
   });
   let html = `<section class="today">
     <div class="today-top"><span class="kicker">${titleCase(new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}))}</span><span class="wx">${weatherLabel()}</span></div>
-    ${calConnected() ? (CAL.label ? `<p class="cal-note">${esc(CAL.label)}</p>` : '') : `<button class="chip" data-act="cal-connect">Conectar Google Calendar</button>`}
+    ${calConnected() && CAL.label ? `<p class="cal-note">${esc(CAL.label)}</p>` : ''}${USER && (!calConnected() || lsGet('hv-calneed') === '1') ? `<button class="chip" data-act="cal-connect">${calConnected() ? 'Actualizar Calendario' : 'Conectar Calendario'}</button>` : ''}
     <p class="why">${esc(whyText())}</p>
     <button class="btn ghost block" data-act="another">Otra Opción</button>
   </section>`;
@@ -673,6 +673,7 @@ const SEED = [{"seed": "cat-01", "name": "Sudadera Gris Con Capucha", "brand": "
 /* Agrega el catálogo una sola vez: no duplica prendas con el mismo nombre ni revive las que el usuario borró. */
 function seedCatalog(){
   S.seeded = S.seeded || [];
+  if(!S.items.length) S.seeded = [];   /* un clóset vacío nunca es intencional: se restaura el catálogo */
   const done = new Set(S.seeded);
   const names = new Set(S.items.map(i => i.name.toLowerCase()));
   let added = 0;
@@ -916,7 +917,7 @@ async function fetchCalendar(interactive){
   const ev = all.flat().sort((x, y) => (x.start || '') < (y.start || '') ? -1 : 1);
   const r = calSummary(ev);
   CAL = {mode: r.mode, label: r.label, events: ev};
-  lsSet('hv-calon', '1');
+  lsSet('hv-calon', '1'); lsSet('hv-calneed', '0');
   lsSet('hv-calday', JSON.stringify({day: dayKey(new Date()), mode: r.mode, label: r.label}));
 }
 function loadCalCache(){
@@ -924,6 +925,13 @@ function loadCalCache(){
     const c = JSON.parse(lsGet('hv-calday') || 'null');
     if(c && c.day === dayKey(new Date())) CAL = {mode: c.mode, label: c.label, events: []};
   }catch(e){}
+}
+async function useGoogleToken(r){
+  if(!r || !r.token) return;
+  gTok = r.token; gExp = Date.now() + 3500e3;
+  if(r.email) lsSet('hv-calmail', r.email);
+  try{ await fetchCalendar(false); refreshSuggestion(); renderBuildIfActive(); toast('Sesión y calendario conectados'); }
+  catch(e){ lsSet('hv-calneed', '1'); toast('Calendario: ' + String((e && e.message) || 'error').slice(0, 60)); renderBuildIfActive(); }
 }
 async function syncCalendar(interactive){
   try{
@@ -933,7 +941,7 @@ async function syncCalendar(interactive){
     return true;
   }catch(e){
     if(interactive) toast('Calendario: ' + String((e && e.message) || 'error').slice(0, 60));
-    if(!interactive && /interaction|login|consent|denied|invalid|popup/i.test(e.message || '')) lsSet('hv-calon', '0');
+    if(!interactive) lsSet('hv-calneed', '1');
     renderBuildIfActive();
     return false;
   }
@@ -984,7 +992,7 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch
 $('#avatarBtn').onclick = openAccount;
 $('#loginBtn').onclick = () => {
   if(!window.FB) return toast('Aún cargando, intenta de nuevo');
-  window.FB.signIn().catch(() => toast('No se pudo iniciar sesión'));
+  window.FB.signIn().then(useGoogleToken).catch(() => toast('No se pudo iniciar sesión'));
 };
 
 (async () => {
@@ -997,7 +1005,7 @@ $('#loginBtn').onclick = () => {
   loadCalCache();
   loadWeather().then(refreshSuggestion);
   if(calConnected()) syncCalendar(false);
-  const hook = () => window.FB.onUser(onUser);
+  const hook = () => { window.FB.redirect().then(useGoogleToken); window.FB.onUser(onUser); };
   if(window.FB) hook(); else window.addEventListener('fb-ready', hook, {once:true});
 })();
 </script>

@@ -1,4 +1,4 @@
-const CACHE = 'hilvana-v2';
+const CACHE = 'hilvana-v3';
 const PRECACHE = ['./', 'index.html', 'fb.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', "assets/01.webp","assets/02.webp","assets/03.webp","assets/04.webp","assets/05-corregida.webp","assets/06.webp","assets/07.webp","assets/08.webp","assets/09.webp","assets/10.webp","assets/11.webp","assets/12.webp","assets/13.webp","assets/14.webp","assets/15.webp","assets/16.webp","assets/17.webp","assets/18.webp","assets/19.webp","assets/20.webp","assets/21.webp","assets/22.webp","assets/23.webp","assets/24.webp","assets/25.webp","assets/26.webp","assets/27.webp","assets/28.webp","assets/29.webp","assets/30.webp","assets/31.webp","assets/32.webp","assets/33.webp","assets/34.webp","assets/35.webp","assets/36.webp","assets/37.webp","assets/38.webp","assets/nike-playera.webp"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

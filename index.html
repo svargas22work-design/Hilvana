@@ -46,7 +46,7 @@ button,input,select{font:inherit;color:inherit}
 .acct span{display:block;color:var(--muted);font-size:14px;word-break:break-all}
 
 .today{padding:4px 20px 6px}
-.today-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.today-top{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .today-top .kicker{margin:0}
 .wx{font-size:12px;color:var(--muted)}
 .mode-row-unused{display:flex;gap:8px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}
@@ -98,6 +98,10 @@ button,input,select{font:inherit;color:inherit}
 .slide:not(.sel) img{transform:scale(.92);opacity:.6}
 .slide.sel img{transform:scale(1);opacity:1;outline:1px solid var(--green);outline-offset:4px}
 .slide.sel span{color:var(--ink);font-weight:600}
+.slide.none .none-box{width:160px;height:200px;border-radius:var(--r-md);border:1px dashed var(--line);display:grid;place-items:center;font-family:var(--font-display);font-size:18px;color:var(--muted);background:transparent;transition:transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+.slide.none span{display:none}
+.slide.none:not(.sel) .none-box{transform:scale(.92);opacity:.6}
+.slide.none.sel .none-box{border:1px solid var(--ink);color:var(--ink)}
 .build-actions{display:flex;gap:10px;padding:8px 20px 0}
 .build-actions .btn{flex:1}
 
@@ -144,6 +148,15 @@ button,input,select{font:inherit;color:inherit}
 .pick-row>span{display:flex;flex-direction:column;gap:2px}
 
 /* Toast */
+.view.active .head{animation:rise .5s var(--ease) both}
+.card,.chip,.btn,.tab,.fab,.avatar{-webkit-tap-highlight-color:transparent;transition:transform .18s var(--ease),background-color .25s,color .25s,border-color .25s,opacity .25s}
+.card:active,.chip:active,.btn:active,.fab:active,.avatar:active{transform:scale(.97)}
+#splash{position:fixed;inset:0;z-index:100;background:#581E00;display:grid;place-items:center;transition:opacity .55s var(--ease),visibility .55s}
+#splash img{width:112px;height:112px;animation:splashIn .8s var(--ease) both}
+#splash.out{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes splashIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.netbar{position:fixed;top:0;left:50%;transform:translate(-50%,-110%);width:100%;max-width:480px;background:var(--ink);color:#fff;font-size:12px;letter-spacing:.06em;text-align:center;padding:calc(env(safe-area-inset-top) + 9px) 12px 9px;z-index:90;transition:transform .4s var(--ease)}
+.netbar.on{transform:translate(-50%,0)}
 .toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s var(--ease);z-index:40;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -153,6 +166,8 @@ button,input,select{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="icons/h-icon-192.png" alt=""></div>
+<div class="netbar" id="netbar" role="status">Sin conexión · Tus cambios se guardarán al volver</div>
 <div class="app">
   <header class="top">
     <span class="brand-mark">Hilvana</span>
@@ -212,6 +227,9 @@ let saveTimer = null;
 /* ---------- Utilidades ---------- */
 const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SLOTS = [{id:'sup', label:'Superior'}, {id:'cap', label:'Capa'}, {id:'inf', label:'Inferior'}, {id:'cal', label:'Calzado'}, {id:'acc', label:'Accesorios'}];
+const NONE = '__none';
+const slotOf = it => it.cat === 'sup' && OUTER.has(tagOf(it).k) ? 'cap' : it.cat;
 const catLabel = id => CATS.find(c => c.id === id)?.label || '';
 const imgOf = id => S.items.find(i => i.id === id)?.img || '';
 const dayKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -406,8 +424,9 @@ function renderCloset(){
 
 /* ---------- Render: Armar (carruseles con snap) ---------- */
 function renderBuild(){
-  CATS.forEach(c => {
-    const its = S.items.filter(i => i.cat === c.id).sort(byFreshness);
+  SLOTS.forEach(c => {
+    const its = S.items.filter(i => slotOf(i) === c.id).sort(byFreshness);
+    if(c.id === 'cap'){ if(S.draft.cap !== NONE && !its.some(i => i.id === S.draft.cap)) S.draft.cap = NONE; return; }
     if(its.length && !its.some(i => i.id === S.draft[c.id])) S.draft[c.id] = its[0].id;
   });
   let html = `<section class="today">
@@ -416,15 +435,17 @@ function renderBuild(){
     <p class="why">${esc(whyText())}</p>
     <button class="btn ghost block" data-act="another">Otra Opción</button>
   </section>`;
-  CATS.forEach(c => {
-    const its = S.items.filter(i => i.cat === c.id).sort(byFreshness);
+  SLOTS.forEach(c => {
+    const its = S.items.filter(i => slotOf(i) === c.id).sort(byFreshness);
     if(!its.length){
+      if(c.id === 'cap') return;
       html += `<section class="row"><header><h3>${c.label}</h3></header><p class="hint">Aún no hay ${c.label.toLowerCase()}. Súbelas desde Mi Clóset.</p></section>`;
       return;
     }
     html += `<section class="row">
       <header><h3>${c.label}</h3><span class="count">${its.length} ${its.length === 1 ? 'prenda' : 'prendas'}</span></header>
       <div class="strip" data-strip="${c.id}">
+        ${c.id === 'cap' ? `<div class="slide none${S.draft.cap === NONE ? ' sel' : ''}" data-id="${NONE}" style="--i:0"><div class="none-box">Sin Capa</div><span>Sin Capa</span></div>` : ''}
         ${its.map((it, i) => `
           <div class="slide${S.draft[c.id] === it.id ? ' sel' : ''}" data-id="${it.id}" style="--i:${i}">
             <img src="${it.img}" alt="${esc(it.name)}">
@@ -459,13 +480,13 @@ document.addEventListener('scroll', e => {
     if(!best) return;
     slides.forEach(el => el.classList.toggle('sel', el === best));
     const cat = s.dataset.strip;
-    if(S.draft[cat] !== best.dataset.id){ S.draft[cat] = best.dataset.id; S.draftManual = dayKey(new Date()); save(); }
+    if(S.draft[cat] !== best.dataset.id){ tick(); S.draft[cat] = best.dataset.id; S.draftManual = dayKey(new Date()); save(); }
   }, 80);
 }, true);
 
 function buildPicks(){
   const p = {};
-  CATS.forEach(c => {
+  SLOTS.forEach(c => {
     const id = S.draft[c.id];
     if(id && S.items.some(i => i.id === id)) p[c.id] = id;
   });
@@ -521,7 +542,7 @@ function openItem(id){
 function openOutfit(id){
   const o = S.outfits.find(x => x.id === id);
   if(!o) return;
-  const rows = CATS.filter(c => o.picks[c.id]).map(c => {
+  const rows = SLOTS.filter(c => o.picks[c.id]).map(c => {
     const it = S.items.find(i => i.id === o.picks[c.id]);
     return it ? `<div class="sum-row"><img src="${it.img}" alt=""><div><span class="brand">${c.label}</span><span class="name">${esc(it.name)}</span></div></div>` : '';
   }).join('');
@@ -611,7 +632,7 @@ function action(el){
     case 'del-item': return armed(el, () => deleteItem(id));
     case 'del-outfit': return armed(el, () => deleteOutfit(id));
     case 'cal-connect': return syncCalendar(true);
-    case 'another': return suggestAnother();
+    case 'another': tick(); return suggestAnother();
     case 'clear-draft': S.draft = {}; save(); return renderBuild();
     case 'save-draft': return openSaveOutfit();
     case 'signout': return doSignOut();
@@ -635,7 +656,7 @@ function setTab(name){
 /* ---------- Eventos ---------- */
 document.addEventListener('click', e => {
   const t = e.target;
-  const tab = t.closest('.tab');        if(tab) return setTab(tab.dataset.tab);
+  const tab = t.closest('.tab');        if(tab){ tick(); return setTab(tab.dataset.tab); }
   const chip = t.closest('[data-f]');   if(chip){ filter = chip.dataset.f; return renderCloset(); }
   const item = t.closest('[data-item]');if(item) return openItem(item.dataset.item);
   const out = t.closest('[data-outfit]');if(out) return openOutfit(out.dataset.outfit);
@@ -705,8 +726,9 @@ function byFreshness(a, b){
 }
 function suggestToday(){
   const d = {};
-  CATS.forEach(c => {
-    const its = S.items.filter(i => i.cat === c.id).sort(byFreshness);
+  SLOTS.forEach(c => {
+    if(c.id === 'cap'){ d.cap = NONE; return; }
+    const its = S.items.filter(i => slotOf(i) === c.id).sort(byFreshness);
     if(its.length) d[c.id] = its[0].id;
   });
   return d;
@@ -808,7 +830,7 @@ function scoreCombo(top, bot, shoe, ctx){
 }
 function hnoise(str){ let h = 2166136261; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
 function rankCombos(ctx){
-  const tops = S.items.filter(i => i.cat === 'sup' && !OUTER.has(tagOf(i).k));
+  const tops = S.items.filter(i => slotOf(i) === 'sup');
   const bots = S.items.filter(i => i.cat === 'inf');
   const shoes = S.items.filter(i => i.cat === 'cal');
   const out = [];
@@ -825,14 +847,38 @@ function currentMode(){
 }
 function ctxNow(){
   const w = WX;
-  const t = w ? w.min + .35 * (w.max - w.min) : null;
-  return {mode: currentMode(), t, rain: !!(w && w.pop >= 60)};
+  return {mode: currentMode(), t: w ? w.t : null, tmin: w ? w.min : null, rain: !!(w && w.pop >= 60)};
 }
+/* Capa: chamarra o blazer solo si el frío de la mañana lo pide (o el modo es formal) */
+function pickLayer(sup, inf, cal, ctx){
+  const outs = S.items.filter(i => slotOf(i) === 'cap');
+  if(!outs.length) return null;
+  const T = tagOf(sup), B = tagOf(inf), target = MODES[ctx.mode].f, avgF = (T.f + B.f) / 2;
+  const tmin = ctx.tmin == null ? ctx.t : ctx.tmin;
+  const need = tmin == null ? 0 : Math.max(0, idealWarmth(tmin) - T.w);
+  const formal = target >= 4 && avgF >= 3;
+  const onlyBlazer = need < .7;
+  if(onlyBlazer && !(formal && (tmin == null || tmin < 22))) return null;
+  let best = null, bs = -Infinity;
+  for(const o of outs){
+    const O = tagOf(o);
+    if(onlyBlazer && O.k !== 'blazer') continue;
+    let sc = -1.4 * Math.abs(O.w - Math.max(need, .6)) - .8 * Math.abs(O.f - avgF) - .5 * Math.abs(O.f - target)
+      + .5 * (pairScore(O.c, T.c) + pairScore(O.c, B.c)) + .6 * freshPenalty(o.id);
+    if(O.k === 'blazer' && avgF < 3) sc -= 3;
+    if(sc > bs){ bs = sc; best = o; }
+  }
+  return best;
+}
+const withLayer = c => { const sup = S.items.find(i => i.id === c.sup), inf = S.items.find(i => i.id === c.inf), cal = S.items.find(i => i.id === c.cal);
+  if(!S.items.some(i => slotOf(i) === 'cap')) return c;
+  const L = sup && inf ? pickLayer(sup, inf, cal, ctxNow()) : null;
+  return {...c, cap: L ? L.id : NONE}; };
 function suggestSmart(){
   const r = rankCombos(ctxNow());
   if(!r.length) return suggestToday();
   const {s, ...pick} = r[0];
-  return pick;
+  return withLayer(pick);
 }
 function suggestAnother(){
   const r = rankCombos(ctxNow());
@@ -845,7 +891,7 @@ function suggestAnother(){
   const w = pool.map((c, i) => Math.exp(-i * .5)); let x = Math.random() * w.reduce((a, b) => a + b, 0), k = 0;
   while(k < pool.length - 1 && (x -= w[k]) > 0) k++;
   const {s, ...pick} = pool[k];
-  S.draft = pick; S.draftManual = dayKey(new Date()); save(); renderBuild();
+  S.draft = withLayer(pick); S.draftManual = dayKey(new Date()); save(); renderBuild();
 }
 function whyText(){
   const c = ctxNow(), p = buildPicks();
@@ -853,6 +899,8 @@ function whyText(){
   if(WX){
     const t = Math.round(c.t);
     parts.push(t < 14 ? 'Hace frío en la mañana, así que va algo abrigador' : t < 19 ? 'Mañana fresca, abrigo ligero' : t < 24 ? 'Clima templado' : 'Día cálido, ropa ligera');
+    const L = S.items.find(i => i.id === p.cap);
+    if(L) parts.push(tagOf(L).k === 'blazer' ? 'con blazer para verte más formal' : 'con chamarra para las primeras horas');
     if(c.rain) parts.push('con probabilidad de lluvia');
   }
   const top = S.items.find(i => i.id === p.sup), bot = S.items.find(i => i.id === p.inf);
@@ -951,23 +999,28 @@ async function syncCalendar(interactive){
 const renderBuildIfActive = () => { if($('#v-build').classList.contains('active')) renderBuild(); };
 
 /* ---------- Clima (Open-Meteo, gratis y sin cuenta) ---------- */
-let WX = null;
+let WX = null, WXLOAD = true;
 function weatherLabel(){
-  if(!WX) return 'Clima no disponible';
-  return `Querétaro · ${Math.round(WX.min)}°–${Math.round(WX.max)}°` + (WX.pop >= 30 ? ` · Lluvia ${Math.round(WX.pop)}%` : '');
+  if(!WX) return WXLOAD ? 'Cargando clima…' : 'Clima no disponible';
+  return `6–13 h · ${Math.round(WX.min)}°–${Math.round(WX.max)}°` + (WX.pop >= 30 ? ` · Lluvia ${Math.round(WX.pop)}%` : '');
 }
 async function loadWeather(){
   const today = dayKey(new Date());
   try{
-    const c = JSON.parse(localStorage.getItem('hv-wx') || 'null');
+    const c = JSON.parse(localStorage.getItem('hv-wx2') || 'null');
     if(c && c.day === today){ WX = c; }
     if(c && c.day === today && Date.now() - c.at < 3 * 3600e3) return;
   }catch(e){}
   try{
-    const r = await withTimeout(fetch('https://api.open-meteo.com/v1/forecast?latitude=20.5888&longitude=-100.3899&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FMexico_City&forecast_days=1'), 8000);
-    const j = await r.json(), d = j.daily;
-    WX = {day: today, at: Date.now(), min: d.temperature_2m_min[0], max: d.temperature_2m_max[0], pop: d.precipitation_probability_max[0] || 0};
-    try{ localStorage.setItem('hv-wx', JSON.stringify(WX)); }catch(e){}
+    const r = await withTimeout(fetch('https://api.open-meteo.com/v1/forecast?latitude=20.5888&longitude=-100.3899&hourly=temperature_2m,precipitation_probability&timezone=America%2FMexico_City&forecast_days=1'), 8000);
+    const j = await r.json(), h = j.hourly;
+    const idx = [6,7,8,9,10,11,12,13];
+    const T = idx.map(i => h.temperature_2m[i]), P = idx.map(i => h.precipitation_probability[i] || 0);
+    if(T.some(v => v == null)) throw new Error('wx');
+    const wts = idx.map(i => i <= 9 ? 1.5 : 1);
+    const t = T.reduce((a, v, k) => a + v * wts[k], 0) / wts.reduce((a, v) => a + v, 0);
+    WX = {day: today, at: Date.now(), min: Math.min(...T), max: Math.max(...T), t, pop: Math.max(...P)};
+    try{ localStorage.setItem('hv-wx2', JSON.stringify(WX)); }catch(e){}
   }catch(e){}
 }
 function refreshSuggestion(){
@@ -991,6 +1044,14 @@ function setupInstall(){
 }
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---------- Pulido: sin conexión, vibración suave y pantalla de arranque ---------- */
+const tick = () => { try{ navigator.vibrate && navigator.vibrate(8); }catch(e){} };
+function netState(){ $('#netbar').classList.toggle('on', !navigator.onLine); }
+window.addEventListener('offline', netState);
+window.addEventListener('online', () => { netState(); toast('Conexión restablecida'); cloudPush(); loadWeather().then(refreshSuggestion); });
+const hideSplash = () => { const sp = $('#splash'); if(sp) sp.classList.add('out'); };
+setTimeout(hideSplash, 3500);
+
 $('#avatarBtn').onclick = openAccount;
 $('#loginBtn').onclick = () => {
   if(!window.FB) return toast('Aún cargando, intenta de nuevo');
@@ -1004,8 +1065,10 @@ $('#loginBtn').onclick = () => {
   dailyRollover();
   save();
   setTab('closet');
+  netState();
+  setTimeout(hideSplash, 700);
   loadCalCache();
-  loadWeather().then(refreshSuggestion);
+  loadWeather().then(() => { WXLOAD = false; refreshSuggestion(); });
   if(calConnected()) syncCalendar(false);
   const hook = () => { window.FB.redirect().then(useGoogleToken); window.FB.onUser(onUser); };
   if(window.FB) hook(); else window.addEventListener('fb-ready', hook, {once:true});

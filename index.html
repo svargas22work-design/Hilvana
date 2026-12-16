@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="hilvana.webmanifest">
+<link rel="manifest" href="hilvana2.webmanifest">
 <meta name="theme-color" content="#F7F6F3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,7 +49,7 @@ button,input,select{font:inherit;color:inherit}
 .today-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .today-top .kicker{margin:0}
 .wx{font-size:12px;color:var(--muted)}
-.mode-row{display:flex;gap:8px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}
+.mode-row-unused{display:flex;gap:8px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}
 .why,.cal-note{margin:2px 0 6px;font-size:14px;color:var(--muted);line-height:1.4}
 .cal-note{color:var(--ink);font-weight:500}
 .today .btn{margin-top:6px}
@@ -89,7 +89,7 @@ button,input,select{font:inherit;color:inherit}
 .strip::-webkit-scrollbar{display:none}
 .slide{flex:0 0 160px;scroll-snap-align:center;display:flex;flex-direction:column;gap:8px;position:relative;cursor:pointer;animation:rise var(--dur) var(--ease) both;animation-delay:calc(var(--i,0)*40ms)}
 .slide img{width:160px;height:200px;object-fit:contain;border-radius:var(--r-md);background:var(--wash);transition:transform var(--dur) var(--ease),opacity var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-.slide span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slide span{font-size:13px;line-height:1.3;color:var(--muted);text-align:center;width:160px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
 .slide:not(.sel) img{transform:scale(.92);opacity:.6}
 .slide.sel img{transform:scale(1);opacity:1;outline:1px solid var(--green);outline-offset:4px}
 .slide.sel span{color:var(--ink);font-weight:600}
@@ -405,10 +405,8 @@ function renderBuild(){
     const its = S.items.filter(i => i.cat === c.id).sort(byFreshness);
     if(its.length && !its.some(i => i.id === S.draft[c.id])) S.draft[c.id] = its[0].id;
   });
-  const mode = currentMode();
   let html = `<section class="today">
     <div class="today-top"><span class="kicker">${titleCase(new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}))}</span><span class="wx">${weatherLabel()}</span></div>
-    <div class="mode-row">${Object.entries(MODES).map(([k, m]) => `<button class="chip${mode === k ? ' on' : ''}" data-mode="${k}">${m.label}</button>`).join('')}</div>
     ${calConnected() ? (CAL.label ? `<p class="cal-note">${esc(CAL.label)}</p>` : '') : `<button class="chip" data-act="cal-connect">Conectar Google Calendar</button>`}
     <p class="why">${esc(whyText())}</p>
     <button class="btn ghost block" data-act="another">Otra Opción</button>
@@ -633,8 +631,6 @@ function setTab(name){
 document.addEventListener('click', e => {
   const t = e.target;
   const tab = t.closest('.tab');        if(tab) return setTab(tab.dataset.tab);
-  const md = t.closest('[data-mode]');
-  if(md){ S.mode = md.dataset.mode; S.modeDay = dayKey(new Date()); S.draft = suggestSmart(); S.altShown = []; S.draftManual = dayKey(new Date()); save(); return renderBuild(); }
   const chip = t.closest('[data-f]');   if(chip){ filter = chip.dataset.f; return renderCloset(); }
   const item = t.closest('[data-item]');if(item) return openItem(item.dataset.item);
   const out = t.closest('[data-outfit]');if(out) return openOutfit(out.dataset.outfit);
@@ -819,7 +815,6 @@ const comboKey = c => [c.sup, c.inf, c.cal].join('|');
 /* Contexto del día: modo (calendario o elegido a mano) + clima */
 function currentMode(){
   const today = dayKey(new Date());
-  if(S.modeDay === today && MODES[S.mode]) return S.mode;
   return (typeof CAL !== 'undefined' && CAL.mode && MODES[CAL.mode]) ? CAL.mode : 'casual';
 }
 function ctxNow(){
@@ -937,7 +932,7 @@ async function syncCalendar(interactive){
     if(interactive) toast('Calendario conectado');
     return true;
   }catch(e){
-    if(interactive) toast('No se pudo conectar el calendario');
+    if(interactive) toast('Calendario: ' + String((e && e.message) || 'error').slice(0, 60));
     if(!interactive && /interaction|login|consent|denied|invalid|popup/i.test(e.message || '')) lsSet('hv-calon', '0');
     renderBuildIfActive();
     return false;

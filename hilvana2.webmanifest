@@ -3,6 +3,7 @@
   "short_name": "Hilvana",
   "description": "Mi clóset virtual: arma outfits y rota tus prendas.",
   "lang": "es-MX",
+  "id": "./?app=hilvana",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

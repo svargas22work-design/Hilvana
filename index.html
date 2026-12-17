@@ -337,6 +337,7 @@ function openAccount(){
   if(!USER) return;
   openSheet(`<div class="acct"><span class="avatar">${avatarHTML(USER)}</span><div><b>${esc(USER.displayName || 'Mi Cuenta')}</b><span>${esc(USER.email || '')}</span></div></div>
     <p class="muted">Tus prendas y outfits se sincronizan con esta cuenta.</p>
+    <button class="btn ghost block" data-act="cal-refresh">Actualizar Calendario</button>
     <button class="btn ghost block" data-act="signout">Cerrar Sesión</button>
     <button class="btn ghost block" data-act="close">Cerrar</button>`);
 }
@@ -633,6 +634,7 @@ function action(el){
     case 'del-item': return armed(el, () => deleteItem(id));
     case 'del-outfit': return armed(el, () => deleteOutfit(id));
     case 'cal-connect': return syncCalendar(true);
+    case 'cal-refresh': closeSheet(); return syncCalendar(true);
     case 'another': tick(); return suggestAnother();
     case 'clear-draft': S.draft = {}; save(); return renderBuild();
     case 'save-draft': return openSaveOutfit();
@@ -974,7 +976,7 @@ async function fetchCalendar(interactive){
   const ev = all.flat().sort((x, y) => (x.start || '') < (y.start || '') ? -1 : 1);
   const r = calSummary(ev);
   CAL = {mode: r.mode, items: r.items, events: ev, known: true};
-  lsSet('hv-calon', '1'); lsSet('hv-calneed', '0');
+  lsSet('hv-calon', '1'); lsSet('hv-calneed', '0'); lsSet('hv-calfail', '');
   lsSet('hv-calday4', JSON.stringify({day: dayKey(new Date()), mode: r.mode, items: r.items}));
 }
 function loadCalCache(){
@@ -998,7 +1000,7 @@ async function syncCalendar(interactive){
     return true;
   }catch(e){
     if(interactive) toast('Calendario: ' + String((e && e.message) || 'error').slice(0, 60));
-    if(!interactive) lsSet('hv-calneed', '1');
+    if(!interactive){ lsSet('hv-calneed', '1'); lsSet('hv-calfail', dayKey(new Date())); }
     renderBuildIfActive();
     return false;
   }
@@ -1094,7 +1096,7 @@ $('#loginBtn').onclick = () => {
   setTimeout(hideSplash, 700);
   loadCalCache();
   loadWeather().then(() => { WXLOAD = false; refreshSuggestion(); });
-  if(calConnected()) syncCalendar(false);
+  if(calConnected() && !CAL.known && lsGet('hv-calfail') !== dayKey(new Date())) syncCalendar(false);
   const hook = () => { window.FB.redirect().then(useGoogleToken); window.FB.onUser(onUser); };
   if(window.FB) hook(); else window.addEventListener('fb-ready', hook, {once:true});
 })();

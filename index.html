@@ -80,7 +80,7 @@ button,input,select{font:inherit;color:inherit}
 .brand{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
 .name{font-weight:600;font-size:14px}
 .collage{display:grid;grid-template-columns:1fr 1fr;gap:2px;aspect-ratio:1;background:var(--wash)}
-.collage img{width:100%;height:100%;object-fit:cover;display:block}
+.collage img{width:100%;height:100%;object-fit:contain;display:block;background:var(--surface)}
 .empty{grid-column:1/-1;text-align:center;padding:48px 20px}
 .em-t{font-family:var(--font-display);font-size:20px;margin:0 0 6px}
 
@@ -147,6 +147,35 @@ button,input,select{font:inherit;color:inherit}
 .pick-row img{width:52px;height:64px;object-fit:cover;border-radius:var(--r-sm)}
 .pick-row>span{display:flex;flex-direction:column;gap:2px}
 
+
+/* Look (detalle de outfit) */
+.look{position:fixed;top:0;bottom:0;left:50%;width:100%;max-width:480px;transform:translate(-50%,102%);background:var(--paper);z-index:30;overflow:auto;overscroll-behavior:contain;padding:0 16px calc(32px + env(safe-area-inset-bottom));transition:transform .5s var(--ease);visibility:hidden}
+.look.open{transform:translate(-50%,0);visibility:visible}
+.look-head{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 4px 16px}
+.look-head h2{font-family:var(--font-display);font-weight:500;font-size:40px;letter-spacing:-.02em;margin:0;line-height:1}
+.look-x{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);box-shadow:var(--shadow);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.look-card{background:var(--surface);border:1px solid var(--line)}
+.look-tab{display:flex;align-items:center;justify-content:center;gap:8px;padding:15px 0;font-size:15px;font-weight:500;border-bottom:1px solid var(--line)}
+.look-tab svg{width:16px;height:16px}
+.look-collage{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:22px 18px 26px;align-items:center}
+.look-collage.solo{grid-template-columns:minmax(0,62%);justify-content:center}
+.lc-col{display:flex;flex-direction:column;gap:6px}
+.lc-col img{width:100%;display:block;object-fit:contain;animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*90ms)}
+.lc-sup{aspect-ratio:315/380}.lc-cap{aspect-ratio:315/380}.lc-inf{aspect-ratio:315/430}
+.lc-cal{aspect-ratio:315/230;object-fit:cover!important}.lc-acc{aspect-ratio:1/.8}
+.look-name{font-family:var(--font-display);font-size:22px;text-align:center;padding:20px 16px;border-top:1px solid var(--line)}
+.look-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:20px 20px;border-top:1px solid var(--line);font-size:15px}
+.look-row span:first-child{color:var(--muted)}
+.look-row span:last-child{font-family:var(--font-display);font-size:17px}
+.look-note{padding:20px;border-top:1px solid var(--line)}
+.look-note span{display:block;color:var(--muted);font-size:15px;margin-bottom:10px}
+.look-note p{margin:0;font-family:var(--font-display);font-size:19px;line-height:1.4}
+.look-sub{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600;margin:26px 4px 0}
+.look .sum-list{margin-top:10px}
+.look .btn{margin-top:12px}
+.field textarea{font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;outline:none;resize:none;font-family:inherit;line-height:1.4}
+.field textarea:focus{border-color:var(--green)}
+
 /* Toast */
 .view.active .head{animation:rise .5s var(--ease) both}
 .card,.chip,.btn,.tab,.fab,.avatar{-webkit-tap-highlight-color:transparent;transition:transform .18s var(--ease),background-color .25s,color .25s,border-color .25s,opacity .25s}
@@ -205,6 +234,7 @@ button,input,select{font:inherit;color:inherit}
 
 <div class="scrim" id="scrim"></div>
 <aside class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></aside>
+<div class="look" id="look" role="dialog" aria-modal="true"><div id="lookBody"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="fb.js" defer></script>
@@ -403,7 +433,9 @@ function openSheet(html){
   $('#sheet').classList.add('open');
   $('#sheet').scrollTop = 0;
 }
+function closeLook(){ $('#look').classList.remove('open'); }
 function closeSheet(){
+  closeLook();
   $('#scrim').classList.remove('on');
   $('#sheet').classList.remove('open');
   pendingImg = null;
@@ -541,18 +573,37 @@ function openItem(id){
     <button class="btn ghost block" data-act="close">Cerrar</button>`);
 }
 
+function lookDate(t){
+  const d = new Date(t || Date.now());
+  const m = titleCase(d.toLocaleDateString('es-MX', {month:'short'}).replace('.', ''));
+  return `${d.getDate()} ${m} '${String(d.getFullYear()).slice(2)}`;
+}
 function openOutfit(id){
   const o = S.outfits.find(x => x.id === id);
   if(!o) return;
-  const rows = SLOTS.filter(c => o.picks[c.id]).map(c => {
-    const it = S.items.find(i => i.id === o.picks[c.id]);
-    return it ? `<div class="sum-row"><img src="${it.img}" alt=""><div><span class="brand">${c.label}</span><span class="name">${esc(it.name)}</span></div></div>` : '';
+  const its = {};
+  SLOTS.forEach(c => { const it = S.items.find(i => i.id === o.picks[c.id]); if(it) its[c.id] = it; });
+  const im = (k, n) => its[k] ? `<img class="lc-${k}" style="--i:${n}" src="${its[k].img}" alt="${esc(its[k].name)}">` : '';
+  const left = im('sup', 0) + im('inf', 2), right = im('cap', 1) + im('acc', 3) + im('cal', 4);
+  const col = h => h ? `<div class="lc-col">${h}</div>` : '';
+  const rows = SLOTS.filter(c => its[c.id]).map(c => {
+    const it = its[c.id];
+    return `<div class="sum-row"><img src="${it.img}" alt=""><div><span class="brand">${it.brand ? esc(it.brand) : c.label}</span><span class="name">${esc(it.name)}</span></div></div>`;
   }).join('');
-  openSheet(`<h3>${esc(o.name)}</h3>
-    <p class="muted">Resumen Del Outfit · ${Object.keys(o.picks).length} prendas</p>
+  $('#lookBody').innerHTML = `<header class="look-head"><h2>Look</h2><button class="look-x" data-act="close-look" aria-label="Cerrar">&#10005;</button></header>
+    <div class="look-card">
+      <div class="look-tab"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="8" rx="1"/><rect x="9" y="1" width="6" height="5" rx="1"/><rect x="1" y="11" width="6" height="4" rx="1"/><rect x="9" y="8" width="6" height="7" rx="1"/></svg>Collage</div>
+      <div class="look-collage${left && right ? '' : ' solo'}">${col(left)}${col(right)}</div>
+      <div class="look-name">${esc(o.name)}</div>
+      <div class="look-row"><span>Fecha</span><span>${lookDate(o.created)}</span></div>
+      <div class="look-row"><span>Prendas</span><span>${Object.keys(its).length}</span></div>
+      ${o.note ? `<div class="look-note"><span>Notas</span><p>${esc(o.note)}</p></div>` : ''}
+    </div>
+    <p class="look-sub">Prendas Del Look</p>
     <div class="sum-list">${rows}</div>
-    <button class="btn danger block" data-act="del-outfit" data-id="${id}">Eliminar Outfit</button>
-    <button class="btn ghost block" data-act="close">Cerrar</button>`);
+    <button class="btn danger block" data-act="del-outfit" data-id="${id}">Eliminar Outfit</button>`;
+  $('#look').scrollTop = 0;
+  $('#look').classList.add('open');
 }
 
 function openSaveOutfit(){
@@ -563,6 +614,7 @@ function openSaveOutfit(){
     <div class="mini-row">${thumbs}</div>
     <form id="outfitForm">
       <label class="field">Nombre del outfit<input name="name" required maxlength="40" placeholder="Junta Con Blazer" autocomplete="off"></label>
+      <label class="field">Notas (opcional)<textarea name="note" rows="3" maxlength="160" placeholder="Para qué ocasión es">${esc(hasEvent() ? whyText() : '')}</textarea></label>
       <button class="btn primary block" type="submit">Guardar Outfit</button>
     </form>`);
 }
@@ -612,9 +664,9 @@ function deleteOutfit(id){
 }
 
 function saveOutfit(form){
-  const name = (new FormData(form).get('name') || '').trim();
+  const fd = new FormData(form), name = (fd.get('name') || '').trim();
   if(!name) return;
-  S.outfits.unshift({id: uid(), name, picks: buildPicks(), created: Date.now()});
+  S.outfits.unshift({id: uid(), name, note: (fd.get('note') || '').trim(), picks: buildPicks(), created: Date.now()});
   save(); closeSheet();
   setTab('outfits');
   toast('Outfit guardado');
@@ -631,6 +683,7 @@ function action(el){
   switch(a){
     case 'add': return openAdd();
     case 'close': return closeSheet();
+    case 'close-look': return closeLook();
     case 'del-item': return armed(el, () => deleteItem(id));
     case 'del-outfit': return armed(el, () => deleteOutfit(id));
     case 'cal-connect': return syncCalendar(true);

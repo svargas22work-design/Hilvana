@@ -128,6 +128,7 @@ button.pc:active img{transform:scale(.97)}
 /* ---------- Armar ---------- */
 .wx{text-align:right;font-size:13px;color:var(--muted);line-height:1.35}
 .wx b{display:block;font:500 22px/1.1 var(--display);color:var(--ink);white-space:nowrap}
+.wx i{padding:0 1px;font:400 16px/1 var(--ui)}
 .agenda{margin:0 var(--gut) 14px;list-style:none;background:var(--stitch) 0 0/13px 1px round no-repeat}
 .agenda li{display:flex;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
 .agenda .brand{letter-spacing:.14em;margin-right:auto;white-space:nowrap}
@@ -399,7 +400,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v23';
+const APP_V = 'v24';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -995,7 +996,7 @@ function renderBuild(o = {}){
   const now = new Date(), w = wxStats(), known = CAL.known, day = titleCase(now.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}));
   for(const k in S.draft) if(S.draft[k] !== NONE && !item(S.draft[k])) delete S.draft[k];
   $('#buildDay').textContent = day;
-  $('#wx').innerHTML = w ? `<b>${Math.round(w.min)}°–${Math.round(w.max)}°</b>${w.from} a ${w.to} h${w.pop >= 30 ? ` · Lluvia ${Math.round(w.pop)}%` : ''}` : wxBusy ? 'Cargando clima…' : 'Clima no disponible';
+  $('#wx').innerHTML = w ? `<b>${Math.round(w.min)}°<i>–</i>${Math.round(w.max)}°</b>${w.from} a ${w.to} h${w.pop >= 30 ? ` · Lluvia ${Math.round(w.pop)}%` : ''}` : wxBusy ? 'Cargando clima…' : 'Clima no disponible';
   const line = (k, t, h) => `<li><span class="brand">${k}</span><b>${esc(t)}</b>${h ? `<time>${esc(h)}</time>` : ''}</li>`, old = known && CAL.at && Date.now() - CAL.at > 2*864e5;
   $('#agenda').innerHTML = (CAL.items.length ? CAL.items.map(i => i.k === 'uni' ? line('Calendario Escolar', 'Universidad') : line('Familiar', i.title, i.time)).join('') : known ? line('Agenda', 'Sin Eventos Hoy') : '')
     + (USER && (!known || old) ? `<li class="cal"><span>${known ? `Calendario del ${new Date(CAL.at).toLocaleDateString('es-MX', {weekday:'long', day:'numeric'})}` : calConnected() ? 'Tu calendario necesita actualizarse' : 'Conecta tu calendario para sugerirte según el día'}</span><button class="link" data-act="cal">${known || calConnected() ? 'Actualizar' : 'Conectar'}</button></li>` : '');
@@ -1342,7 +1343,8 @@ $('#sheet').addEventListener('close', () => { pendingImg = null; });
 
 /* ---------- Instalar, conexión, cambio de día y versión nueva ---------- */
 let deferredInstall = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('#installBtn').hidden = false; });
+window.addEventListener('beforeinstallprompt', e => { if(!matchMedia('(pointer:coarse)').matches) return; e.preventDefault();   // solo en el teléfono
+  deferredInstall = e; $('#installBtn').hidden = false; });
 window.addEventListener('appinstalled', () => { deferredInstall = null; $('#installBtn').hidden = true; });
 async function installApp(){ if(!deferredInstall) return; closeAll(); deferredInstall.prompt(); try{ await deferredInstall.userChoice; }catch(e){} deferredInstall = null; $('#installBtn').hidden = true; }
 function netState(){ const on = navigator.onLine, n = $('#netbar'); n.classList.toggle('on', !on); if(!on) n.firstElementChild.textContent = 'Sin conexión · Tus cambios se guardan aquí y se suben al volver'; if(!on) setSync('off'); }

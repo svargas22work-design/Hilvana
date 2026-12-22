@@ -142,7 +142,7 @@ button.pc:active img{transform:scale(.97)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .actions .btn{margin:0;padding-inline:10px}
 .slots{margin-top:16px}
-.strip{display:flex;gap:10px;margin-inline:calc(var(--gut)*-1);padding:8px calc(50% - 53px) 4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.strip{display:flex;gap:10px;margin-inline:calc(var(--gut)*-1);padding:8px calc(50% + var(--gut) - 53px) 4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .strip:focus-visible{outline-offset:-4px}
 .opt{flex:0 0 106px;scroll-snap-align:center;cursor:pointer;user-select:none}
 .opt .ph{aspect-ratio:3/4;transition:box-shadow var(--fast)}
@@ -400,7 +400,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v26';
+const APP_V = 'v27';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');

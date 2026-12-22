@@ -112,18 +112,18 @@ img{display:block}
 .fit{position:relative;display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
 .card .stage{width:100%;aspect-ratio:1;border-radius:var(--r-md);transition:transform var(--dur) var(--ease)}
 .card:active .stage{transform:scale(.98)}
-.pc{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(var(--w)*1%);height:calc(var(--h)*1%);padding:0;border:0;border-radius:var(--r-sm);background:none;transition:left .36s var(--ease),top .36s var(--ease),width .36s var(--ease),height .36s var(--ease),opacity var(--fast)}
-.pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:var(--p,50% 50%)}
+.pc{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(var(--w)*1%);height:calc(var(--h)*1%);padding:0;border:0;border-radius:var(--r-sm);background:var(--wash);transition:left .36s var(--ease),top .36s var(--ease),width .36s var(--ease),height .36s var(--ease),opacity var(--fast)}
+.pc img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
+.mini .pc{background:var(--surface)}                                          /* sobre fondo gris, casillas blancas */
 .pc img.in{animation:piece .38s var(--ease) both;animation-delay:calc(var(--d,0)*45ms)}
 .pc img.out{animation:gone .2s ease-out both}
 .pc.off{opacity:0}
 @keyframes piece{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes gone{to{opacity:0;transform:scale(.98)}}
 button.pc:active img{transform:scale(.97)}
-.ghost{display:grid;place-items:center;color:var(--muted);font-size:13px}
+.ghost{display:grid;place-items:center;background:none;color:var(--muted);font-size:13px}
 .ghost svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ghost rect,.pc.on .st rect{fill:none;stroke:#A9A69D;stroke-width:1.5;stroke-dasharray:8 5;stroke-linecap:round}
-.pc .st{position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);opacity:0;transition:opacity var(--fast);pointer-events:none}
+.ghost rect{fill:none;stroke:#A9A69D;stroke-width:1.5;stroke-dasharray:8 5;stroke-linecap:round}
 
 /* ---------- Armar ---------- */
 .wx{text-align:right;font-size:13px;color:var(--muted);line-height:1.35}
@@ -142,6 +142,7 @@ button.pc:active img{transform:scale(.97)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .actions .btn{margin:0;padding-inline:10px}
 .slots{margin-top:16px}
+@media (max-width:599px){.slots button{padding-inline:0;font-size:13px}.slots button:focus-visible{outline-offset:-1px}}   /* las 7 piezas caben sin cortarse */
 .strip{display:flex;gap:10px;margin-inline:calc(var(--gut)*-1);padding:8px calc(50% + var(--gut) - 53px) 4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .strip:focus-visible{outline-offset:-4px}
 .opt{flex:0 0 106px;scroll-snap-align:center;cursor:pointer;user-select:none}
@@ -400,7 +401,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v27';
+const APP_V = 'v28';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -434,11 +435,15 @@ function toast(msg, act){
 
 /* ---------- Categorías y piezas del outfit ---------- */
 const CATS = [{id:'sup', label:'Superior'}, {id:'inf', label:'Inferior'}, {id:'cal', label:'Calzado'}, {id:'acc', label:'Accesorios'}];
-const SLOTS = [{id:'sup', label:'Superior'}, {id:'cap', label:'Capa'}, {id:'inf', label:'Inferior'}, {id:'cal', label:'Calzado'}, {id:'bufanda', label:'Bufanda'}, {id:'reloj', label:'Reloj'}, {id:'acc', label:'Accesorio'}];
-const OPT = {cap:'Sin Capa', bufanda:'Sin Bufanda', reloj:'Sin Reloj', acc:'Sin Accesorio'};   // piezas que pueden no ir
+const SLOTS = [{id:'sup', label:'Superior'}, {id:'bajo', label:'Debajo'}, {id:'cap', label:'Capa'}, {id:'inf', label:'Inferior'}, {id:'cal', label:'Calzado'}, {id:'bufanda', label:'Bufanda'}, {id:'reloj', label:'Reloj'}, {id:'acc', label:'Accesorio'}];
+const OPT = {bajo:'Nada Debajo', cap:'Sin Capa', bufanda:'Sin Bufanda', reloj:'Sin Reloj', acc:'Sin Accesorio'};   // piezas que pueden no ir
 const NONE = '__none';
 const slotOf = it => it.cat === 'sup' && OUTER.has(tagOf(it).k) ? 'cap' : it.cat === 'acc' ? ({scarf:'bufanda', watch:'reloj'}[tagOf(it).k] || 'acc') : it.cat;
 const item = id => S.items.find(i => i.id === id);
+/* Bajo un suéter puede ir (o no) una camisa, polo o playera */
+const UNDER = new Set(['shirt','polo','tee']);
+const layersOn = id => { const it = item(id); return !!it && tagOf(it).k === 'sweater'; };
+const fits = (it, slot) => slot === 'bajo' ? it.cat === 'sup' && UNDER.has(tagOf(it).k) : slotOf(it) === slot;
 /* Cajones del clóset: por tipo de prenda y, dentro, por color */
 const GROUPS = [
   ['Camisas','sup',['shirt']], ['Polos','sup',['polo']], ['Playeras','sup',['tee']], ['Suéteres','sup',['sweater']], ['Sudaderas','sup',['hoodie','sweatshirt','fleece']], ['Chamarras Y Sacos','sup',['blazer','jacket']],
@@ -648,11 +653,11 @@ function freshPenalty(id, now){
 function hnoise(str){ let h = 2166136261; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h >>> 0) % 1000) / 1000; }
 /* Estilo del día: casi siempre old money / business casual, a veces casual y de vez en cuando streetwear */
 function moodOf(day, mode){ const n = hnoise('estilo' + day); return mode === 'salida' ? (n < .75 ? .1 : -.5) : (n < .55 ? .35 : n < .8 ? 0 : n < .94 ? -.7 : -1.5); }
-/* Todas las combinaciones: superior × inferior × capa (o sin capa) × calzado, más bufanda y reloj opcionales. Devuelve las mejores, de mayor a menor. */
+/* Todas las combinaciones: superior × inferior × capa (o sin capa) × calzado, más bufanda, reloj y lo de debajo del suéter, opcionales. Devuelve las mejores, de mayor a menor. */
 function rankOutfits(ctx, o = {}){
   const now = o.now || new Date(), day = dayKey(now), seen = o.seen || {}, pin = o.pin || {}, pinned = !!o.pin;
-  const of = slot => S.items.filter(i => pin[slot] ? i.id === pin[slot] : slotOf(i) === slot).map(it => ({it, id:it.id, g:tagOf(it), f:freshPenalty(it.id, now) - 1.1*(seen[it.id] || 0)}));
-  const tops = of('sup'), bots = of('inf'), shoes = of('cal'), caps = pin.cap ? of('cap') : [null, ...of('cap')], scarves = of('bufanda'), watches = of('reloj');
+  const of = slot => S.items.filter(i => pin[slot] ? i.id === pin[slot] : fits(i, slot)).map(it => ({it, id:it.id, g:tagOf(it), f:freshPenalty(it.id, now) - 1.1*(seen[it.id] || 0)}));
+  const tops = of('sup'), bots = of('inf'), shoes = of('cal'), caps = pin.cap ? of('cap') : [null, ...of('cap')], scarves = of('bufanda'), watches = of('reloj'), unders = of('bajo');
   const target = MODES[ctx.mode].f + (pinned ? 0 : moodOf(day, ctx.mode)), salida = ctx.mode === 'salida';
   const tmin = ctx.tmin ?? ctx.t, tmax = ctx.tmax ?? ctx.t, needMin = idealWarmth(tmin), needMax = idealWarmth(tmax);
   const recent = new Set(Object.entries(S.log || {}).filter(([k]) => daysSince(k, now) <= 30).map(([, p]) => p.sup + '|' + p.inf));
@@ -679,7 +684,7 @@ function rankOutfits(ctx, o = {}){
       if(O.f < 2 && (T.f > 2 || B.f > 2)) s -= 4;                           // chaqueta deportiva solo con ropa deportiva o casual
     }
     looks.push({s, t:q.t, b:q.b, c, avg}); }
-  // 3) calzado, bufanda y reloj para los mejores
+  // 3) calzado, bufanda, reloj y lo de debajo para los mejores
   const best = looks.sort((x, y) => y.s - x.s).slice(0, 70).map(l => {
     const T = l.t.g, B = l.b.g, O = l.c && l.c.g, avg = l.avg, pick = (list, val, min) => { let m = min, r = null; for(const x of list){ const v = val(x); if(v > m){ m = v; r = x; } } return r && {x:r, v:m}; };
     const sh = pick(shoes, h => { const H = h.g;
@@ -691,7 +696,12 @@ function rankOutfits(ctx, o = {}){
     const bf = pin.bufanda || cold ? pick(scarves, x => { const pr = [pairScore(x.g, T), pairScore(x.g, B), ...(O ? [pairScore(x.g, O)] : [])]; return Math.min(...pr) <= -1 ? -9 : .5 + .5*pr.reduce((a, q) => a + q, 0)/pr.length + .35*x.f + (tmin < 9 ? .5 : 0); }, pin.bufanda ? -Infinity : 0) : null;
     // reloj: con ropa de vestir o casual cuidado, nunca con deportiva
     const rl = pin.reloj || avg >= 2.4 && B.k !== 'track' ? pick(watches, x => -.6*Math.abs(x.g.f - avg) + .35*(pairScore(x.g, T) + pairScore(x.g, B)) + .5*x.f, -Infinity) : null;
-    return {s: l.s + (sh ? sh.v : 0), avg, sup:l.t.id, inf:l.b.id, ...(sh ? {cal:sh.x.id} : {}), cap: l.c ? l.c.id : NONE, bufanda: bf ? bf.x.id : NONE, reloj: rl ? rl.x.id : NONE};
+    // debajo del suéter (no siempre): más probable si el día pide arreglarse o hace frío; nunca con cuello alto ni con calor
+    const dress = target >= 3 || salida, ganas = salida ? .6 : tmin != null && tmin < 12 ? .55 : dress ? .4 : .15;
+    const under = T.k === 'sweater' && !/cuello alto/i.test(l.t.it.name) && !(tmax > 24) && hnoise('debajo' + day + l.t.id) < ganas;
+    const bj = under ? pick(unders, x => { const U = x.g, c = pairScore(U, T); if(U.b || c <= 0) return -9;
+      return c + .25*pairScore(U, B) - .4*Math.max(0, Math.abs(U.f - T.f) - 1) + ({shirt:.4, polo:.25}[U.k] ?? (dress ? -.4 : .2)) + .45*x.f + .7*hnoise(day + x.id + l.t.id); }, 0) : null;
+    return {s: l.s + (sh ? sh.v : 0), avg, bajo: bj ? bj.x.id : NONE, sup:l.t.id, inf:l.b.id, ...(sh ? {cal:sh.x.id} : {}), cap: l.c ? l.c.id : NONE, bufanda: bf ? bf.x.id : NONE, reloj: rl ? rl.x.id : NONE};
   });
   return best.sort((x, y) => y.s - x.s);
 }
@@ -721,7 +731,7 @@ function refreshSuggestion(user){
   if(TAB === 'build') renderBuild({stagger:true});
   return true;
 }
-const SEEN_W = {sup:1, cap:.6, inf:.7, cal:.4, bufanda:.5, reloj:.4};
+const SEEN_W = {sup:1, bajo:.3, cap:.6, inf:.7, cal:.4, bufanda:.5, reloj:.4};
 function suggestAnother(){
   const day = dayKey(); if(!S.seen || S.seen.day !== day) S.seen = {day, m:{}};
   for(const k in SEEN_W){ const id = S.draft[k]; if(id && id !== NONE) S.seen.m[id] = (S.seen.m[id] || 0) + SEEN_W[k]; }
@@ -746,7 +756,7 @@ function dailyRollover(){
   PIN = null; S.seen = null; S.draftDay = today; S.sugKey = sugKeyNow();
   setDraft(hasEvent() ? suggest() : {}, false, true);
 }
-const buildPicks = d => Object.fromEntries(SLOTS.map(c => [c.id, d[c.id]]).filter(([, id]) => id && id !== NONE && item(id)));
+const buildPicks = d => Object.fromEntries(SLOTS.map(c => [c.id, d[c.id]]).filter(([k, id]) => id && id !== NONE && item(id) && (k !== 'bajo' || layersOn(d.sup))));
 
 /* Explicación corta del outfit, en español natural */
 const COLOR_ES = {white:'blanco', cream:'crema', beige:'beige', khaki:'caqui', camel:'camel', brown:'café', burgundy:'vino', olive:'verde olivo', gray:'gris', steel:'azul claro', denim:'mezclilla', navy:'azul marino', black:'negro', red:'rojo', lime:'amarillo'};
@@ -766,6 +776,7 @@ function whyText(draft = S.draft){
     const bold = [T, B, L].some(x => x && GROUP[x.c] === 'bold'), a = COLOR_ES[T.c], b = COLOR_ES[B.c];
     out.push(bold ? 'Un solo color llamativo y lo demás neutro.' : a === b ? `Todo en ${a}, sencillo y limpio.` : `${titleCase(a.slice(0, 1)) + a.slice(1)} con ${b}: ${GROUP[T.c] === 'earth' || GROUP[B.c] === 'earth' ? 'tono tierra sobre neutro' : 'neutros que combinan'}.`);
   }
+  if(p.bajo) out.push(`${({shirt:'La camisa', polo:'La polo', tee:'La playera'})[tagOf(item(p.bajo)).k] || 'La otra prenda'} va debajo del suéter.`);
   return out.join(' ');
 }
 
@@ -948,34 +959,42 @@ async function loadWeather(){
 }
 
 /* ---------- Escenario: el outfit acomodado como sobre una mesa ---------- */
-/* Lugar de cada pieza [x, y, ancho, alto en %, alineación] según lo que lleva el outfit */
-function rects(h){
-  const s = h.bufanda, r = h.reloj || h.acc, both = h.reloj && h.acc;
-  const side = (x, y, w, hh) => both ? {reloj:[x, y - hh*.55, w, hh*.92, '50% 50%'], acc:[x, y + hh*.5, w, hh*.92, '50% 50%']} : {reloj:[x, y, w, hh, '50% 50%'], acc:[x, y, w, hh, '50% 50%']};
-  if(!h.cap) return {sup:[s ? 3 : 5, 6, s ? 45 : 49, 50, '50% 0'], inf:[s ? 60 : 58, 6, 37, 88, '50% 0'], bufanda:[49.5, 8, 8.5, 46, '50% 0'], cal:[7, 65, 38, 29, '50% 100%'], ...side(47, 67, 12, 21)};
-  const R = {sup:[4, 4, 43, 42, '50% 100%'], cap:[49, 3, 48, 47, '50% 100%'], inf:[9, 42, 33, 55, '50% 0']};
-  if(s && r) return {...R, bufanda:[45.5, 53, 9, 43, '50% 100%'], ...side(71, 53, 12, 17), cal:[59, 71, 37, 25.5, '50% 100%']};
-  if(s) return {...R, bufanda:[46, 53, 9, 43, '50% 100%'], cal:[58, 63, 39, 33, '50% 100%']};
-  if(r) return {...R, ...side(46.5, 57, 13, 21), cal:[59, 66, 37, 30, '50% 100%']};
-  return {...R, cal:[51, 61, 44, 35, '50% 100%']};
+/* Cada prenda en su casilla, como en un catálogo: separadas y sin encimarse, para que no parezca que alguien las trae puestas.
+   Lugar de cada una [x, y, ancho, alto en %], según las que haya */
+const ANCHO = {inf:1, cal:1.15, bufanda:.7, reloj:.75, acc:.85}, M = 3, G = 2, L = 100 - 2*M;
+function rects(ks){
+  const R = {}, fila = (list, y, h, w = L) => {
+    const sum = list.reduce((a, k) => a + (ANCHO[k] || 1), 0); let x = M;
+    for(const k of list){ const cw = (w - G*(list.length - 1))*(ANCHO[k] || 1)/sum; R[k] = [x, y, cw, h]; x += cw + G; }
+  };
+  const torso = ks.filter(k => k === 'sup' || k === 'bajo' || k === 'cap'), resto = ks.filter(k => !torso.includes(k)), chicas = resto.filter(k => k !== 'inf');
+  if(torso.length === 1 && resto.includes('inf') && (chicas.length === 1 || chicas.length === 2)){
+    const wi = (L - G)*.56, hi = (L - G)*.6;                                  // pantalón a todo lo alto; a su lado, lo demás
+    fila(torso, M, hi, wi); fila(chicas, M + hi + G, L - G - hi, wi); R.inf = [M + wi + G, M, L - G - wi, L];
+    return R;
+  }
+  let a = torso, b = resto;
+  if(torso.length < 2){ a = [...torso, ...resto.filter(k => k === 'inf')]; b = chicas; }
+  if(!a.length){ a = b; b = []; }
+  const h = b.length ? (L - G)*(torso.length < 2 ? .6 : .47) : L;
+  fila(a, M, h); if(b.length) fila(b, M + h + G, L - G - h);
+  return R;
 }
-const LAYERS = ['inf','cap','sup','bufanda','cal','reloj','acc'];              // de atrás hacia adelante
-const rectCss = r => `--x:${r[0]};--y:${r[1]};--w:${r[2]};--h:${r[3]};--p:${r[4]}`;
+const rectCss = r => ['x','y','w','h'].map((k, i) => `--${k}:${+r[i].toFixed(2)}`).join(';');
 const imgTag = (it, cls = '', extra = '') => `<img src="${esc(it.img)}" alt="" class="${cls}${isPhoto(it) ? ' foto' : ''}" decoding="async" ${extra}>`;
 const isPhoto = it => /^data:image\/jpe?g/.test(it.img || '');
 function stageHTML(picks, lazy){
-  const P = buildPicks(picks), R = rects(P);
-  return `<span class="fit">${LAYERS.filter(k => P[k]).map(k => `<span class="pc" style="${rectCss(R[k])}">${imgTag(item(P[k]), '', lazy ? 'loading="lazy"' : '')}</span>`).join('')}</span>`;
+  const P = buildPicks(picks), ks = Object.keys(P), R = rects(ks);
+  return `<span class="fit">${ks.map(k => `<span class="pc" style="${rectCss(R[k])}">${imgTag(item(P[k]), '', lazy ? 'loading="lazy"' : '')}</span>`).join('')}</span>`;
 }
 /* Escenario editable: actualiza solo lo que cambió, con transición */
 function paintStage(o = {}){
-  const box = $('#stage .fit'), P = buildPicks(S.draft), free = !canSuggest(), R = rects(P); let n = 0;
-  LAYERS.forEach(k => {
-    let el = box.querySelector(`[data-pc="${k}"]`); const id = P[k], hueco = !id && free && !OPT[k], label = SLOTS.find(s => s.id === k).label;
+  const box = $('#stage .fit'), P = buildPicks(S.draft), free = !canSuggest(), R = rects(SLOTS.map(c => c.id).filter(k => P[k] || free && !OPT[k])); let n = 0;
+  SLOTS.forEach(({id:k, label}, i) => {
+    let el = box.querySelector(`[data-pc="${k}"]`); const id = P[k], hueco = !id && free && !OPT[k];
     if(!id && !hueco){ if(el){ el.classList.add('off'); el.dataset.pc = ''; setTimeout(() => el.remove(), 200); } return; }
-    if(!el){ el = document.createElement('button'); el.type = 'button'; el.className = 'pc'; el.dataset.pc = k; el.style.cssText = rectCss(R[k]); box.append(el); }
+    if(!el){ el = document.createElement('button'); el.type = 'button'; el.className = 'pc'; el.dataset.pc = k; el.style.cssText = rectCss(R[k]); box.insertBefore(el, SLOTS.slice(i + 1).map(c => box.querySelector(`[data-pc="${c.id}"]`)).find(Boolean) || null); }
     else el.style.cssText = rectCss(R[k]);
-    el.style.zIndex = LAYERS.indexOf(k) + 1;
     el.classList.toggle('ghost', hueco);
     if(hueco){ if(el.dataset.id !== NONE){ el.dataset.id = NONE; el.innerHTML = `${STITCH}<span>${label}</span>`; } el.setAttribute('aria-label', `Elegir ${label.toLowerCase()}`); return; }
     const it = item(id); el.setAttribute('aria-label', `Cambiar ${label.toLowerCase()}: ${it.name}`);
@@ -1005,10 +1024,12 @@ function renderCloset(force){
 
 /* ---------- Armar ---------- */
 let SLOT = 'sup', SHOWN = '';
-const slotItems = k => S.items.filter(i => slotOf(i) === k);
+const slotItems = k => S.items.filter(i => fits(i, k));
+const slotShown = k => (k !== 'bajo' || layersOn(S.draft.sup)) && (!OPT[k] || slotItems(k).length > 0);
+function renderSlots(){ $('#slots').innerHTML = SLOTS.filter(c => slotShown(c.id)).map(c => `<button data-slot="${c.id}" data-t="${c.label}" aria-pressed="${c.id === SLOT}">${c.label}</button>`).join(''); }
 /* En cada fila va primero lo que mejor combina con el resto del outfit y menos se ha usado */
 function ranked(k){
-  const P = buildPicks(S.draft), rest = Object.keys(P).filter(x => x !== k && ['sup','cap','inf','cal'].includes(x)).map(x => tagOf(item(P[x]))), w = wxStats(), avg = rest.length ? rest.reduce((a, t) => a + t.f, 0)/rest.length : 0;
+  const P = buildPicks(S.draft), rest = Object.keys(P).filter(x => x !== k && (k === 'bajo' ? ['sup'] : ['sup','cap','inf','cal']).includes(x)).map(x => tagOf(item(P[x]))), w = wxStats(), avg = rest.length ? rest.reduce((a, t) => a + t.f, 0)/rest.length : 0;
   const val = it => { const t = tagOf(it); let v = .6*freshPenalty(it.id); if(rest.length) v += 1.4*rest.reduce((a, o) => a + pairScore(t, o), 0)/rest.length - .6*Math.abs(t.f - avg); if(w && k === 'sup') v -= .9*Math.max(0, t.w - idealWarmth(w.max) - .5); return v; };
   return slotItems(k).map(it => [val(it), it]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 }
@@ -1022,9 +1043,8 @@ function renderBuild(o = {}){
     + (USER && (!known || old) ? `<li class="cal"><span>${known ? `Calendario del ${new Date(CAL.at).toLocaleDateString('es-MX', {weekday:'long', day:'numeric'})}` : calConnected() ? 'Tu calendario necesita actualizarse' : 'Conecta tu calendario para sugerirte según el día'}</span><button class="link" data-act="cal">${known || calConnected() ? 'Actualizar' : 'Conectar'}</button></li>` : '');
   $('#agenda').hidden = !$('#agenda').innerHTML;
   if($('#agenda .cal')) loadGis().catch(() => {});                           // la ventana de Google abre sin demora al tocar
-  if(!slotItems(SLOT).length) SLOT = 'sup';
-  $('#slots').innerHTML = SLOTS.filter(c => !OPT[c.id] || slotItems(c.id).length).map(c => `<button data-slot="${c.id}" data-t="${c.label}" aria-pressed="${c.id === SLOT}">${c.label}</button>`).join('');
-  paintStage(o); renderStrip(); renderSide();
+  if(!slotItems(SLOT).length || !slotShown(SLOT)) SLOT = 'sup';
+  renderSlots(); paintStage(o); renderStrip(); renderSide();
 }
 function renderSide(){
   const p = buildPicks(S.draft), n = Object.keys(p).length, auto = canSuggest(), changed = hasEvent() && S.draftManual === dayKey();
@@ -1069,6 +1089,7 @@ function choose(id){
   if(!id || S.draft[SLOT] === id || (id === NONE && !S.draft[SLOT])) return;
   if(PIN && PIN.slot === SLOT) PIN = null;
   setDraft({...S.draft, [SLOT]: id}, true);
+  if(SLOT === 'sup') renderSlots();                                        // "Debajo" solo existe con suéter
   paintStage(); renderSide();
 }
 function setSlot(k){
@@ -1112,7 +1133,7 @@ function openOutfit(id){
   $('#lookBody').innerHTML = `<header class="look-top"><h2>Look</h2><button class="x" data-act="close" aria-label="Cerrar">${X_ICON}</button></header>
     <div class="stage" role="img" aria-label="${esc(ks.map(c => item(P[c.id]).name).join(', '))}">${stageHTML(o.picks)}</div>
     <div class="info"><div class="look-card"><h3>${esc(o.name)}</h3><dl class="rows"><div><dt>Fecha</dt><dd>${shortDate(o.created)}</dd></div><div><dt>Prendas</dt><dd>${ks.length}</dd></div></dl>${o.note ? `<div class="look-note"><p class="muted">Notas</p><p class="txt">${esc(o.note)}</p></div>` : ''}</div>
-    <p class="kicker sub">Prendas Del Look</p><ul class="sum">${ks.map(c => { const it = item(P[c.id]); return `<li><span class="ph${isPhoto(it) ? ' foto' : ''}">${imgTag(it)}</span><span class="meta"><span class="brand">${esc(it.brand || c.label)}</span><span class="name">${esc(it.name)}</span></span></li>`; }).join('')}</ul></div>
+    <p class="kicker sub">Prendas Del Look</p><ul class="sum">${ks.map(c => { const it = item(P[c.id]); return `<li><span class="ph${isPhoto(it) ? ' foto' : ''}">${imgTag(it)}</span><span class="meta"><span class="brand">${esc(it.brand || c.label)}${it.brand && c.id === 'bajo' ? ' · Debajo' : ''}</span><span class="name">${esc(it.name)}</span></span></li>`; }).join('')}</ul></div>
     <div class="acts"><button class="btn primary" data-act="wear" data-id="${esc(id)}">Usar Hoy</button><button class="btn danger" data-act="del-outfit" data-id="${esc(id)}">Eliminar Outfit</button></div>`;
   const d = $('#look'); d.setAttribute('aria-label', 'Look: ' + o.name); openDialog(d); $('#lookBody').scrollTop = 0;
 }

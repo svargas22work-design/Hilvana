@@ -162,7 +162,7 @@ button,input,select{font:inherit;color:inherit}
 .lc-col{display:flex;flex-direction:column;gap:6px}
 .lc-col img{width:100%;display:block;object-fit:contain;animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*90ms)}
 .lc-sup{aspect-ratio:315/380}.lc-cap{aspect-ratio:315/380}.lc-inf{aspect-ratio:315/430}
-.lc-cal{aspect-ratio:315/230;object-fit:cover!important}.lc-acc{aspect-ratio:1/.8}
+.lc-cal{aspect-ratio:315/230;object-fit:cover!important}.lc-acc{aspect-ratio:1/.8}.lc-bufanda{aspect-ratio:315/400}.lc-reloj{aspect-ratio:315/330}
 .look-name{font-family:var(--font-display);font-size:22px;text-align:center;padding:20px 16px;border-top:1px solid var(--line)}
 .look-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:20px 20px;border-top:1px solid var(--line);font-size:15px}
 .look-row span:first-child{color:var(--muted)}
@@ -257,9 +257,11 @@ let saveTimer = null;
 /* ---------- Utilidades ---------- */
 const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SLOTS = [{id:'sup', label:'Superior'}, {id:'cap', label:'Capa'}, {id:'inf', label:'Inferior'}, {id:'cal', label:'Calzado'}, {id:'acc', label:'Accesorios'}];
+const SLOTS = [{id:'sup', label:'Superior'}, {id:'cap', label:'Capa'}, {id:'inf', label:'Inferior'}, {id:'cal', label:'Calzado'}, {id:'bufanda', label:'Bufanda'}, {id:'reloj', label:'Reloj'}, {id:'acc', label:'Accesorios'}];
+/* Piezas opcionales: se pueden dejar vacías (capa, bufanda, reloj y otros accesorios) */
+const OPT = {cap:'Sin Capa', bufanda:'Sin Bufanda', reloj:'Sin Reloj', acc:'Sin Accesorio'};
 const NONE = '__none';
-const slotOf = it => it.cat === 'sup' && OUTER.has(tagOf(it).k) ? 'cap' : it.cat;
+const slotOf = it => it.cat === 'sup' && OUTER.has(tagOf(it).k) ? 'cap' : it.cat === 'acc' ? ({scarf:'bufanda', watch:'reloj'}[tagOf(it).k] || 'acc') : it.cat;
 const catLabel = id => CATS.find(c => c.id === id)?.label || '';
 const imgOf = id => S.items.find(i => i.id === id)?.img || '';
 const dayKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -460,7 +462,7 @@ function renderBuild(){
   const auto = hasEvent();
   if(auto) SLOTS.forEach(c => {
     const its = S.items.filter(i => slotOf(i) === c.id).sort(byFreshness);
-    if(c.id === 'cap'){ if(S.draft.cap !== NONE && !its.some(i => i.id === S.draft.cap)) S.draft.cap = NONE; return; }
+    if(OPT[c.id]){ if(S.draft[c.id] !== NONE && !its.some(i => i.id === S.draft[c.id])) S.draft[c.id] = NONE; return; }
     if(its.length && !its.some(i => i.id === S.draft[c.id])) S.draft[c.id] = its[0].id;
   });
   let html = `<section class="today">
@@ -472,14 +474,14 @@ function renderBuild(){
   SLOTS.forEach(c => {
     const its = S.items.filter(i => slotOf(i) === c.id).sort(byFreshness);
     if(!its.length){
-      if(c.id === 'cap') return;
+      if(OPT[c.id]) return;
       html += `<section class="row"><header><h3>${c.label}</h3></header><p class="hint">Aún no hay ${c.label.toLowerCase()}. Súbelas desde Mi Clóset.</p></section>`;
       return;
     }
     html += `<section class="row">
       <header><h3>${c.label}</h3><span class="count">${its.length} ${its.length === 1 ? 'prenda' : 'prendas'}</span></header>
       <div class="strip" data-strip="${c.id}">
-        ${c.id === 'cap' ? `<div class="slide none${S.draft.cap === NONE ? ' sel' : ''}" data-id="${NONE}" style="--i:0"><div class="none-box">Sin Capa</div><span>Sin Capa</span></div>` : ''}
+        ${OPT[c.id] ? `<div class="slide none${S.draft[c.id] === NONE ? ' sel' : ''}" data-id="${NONE}" style="--i:0"><div class="none-box">${OPT[c.id]}</div><span>${OPT[c.id]}</span></div>` : ''}
         ${its.map((it, i) => `
           <div class="slide${S.draft[c.id] === it.id ? ' sel' : ''}" data-id="${it.id}" style="--i:${i}">
             <img src="${it.img}" alt="${esc(it.name)}">
@@ -584,7 +586,7 @@ function openOutfit(id){
   const its = {};
   SLOTS.forEach(c => { const it = S.items.find(i => i.id === o.picks[c.id]); if(it) its[c.id] = it; });
   const im = (k, n) => its[k] ? `<img class="lc-${k}" style="--i:${n}" src="${its[k].img}" alt="${esc(its[k].name)}">` : '';
-  const left = im('sup', 0) + im('inf', 2), right = im('cap', 1) + im('acc', 3) + im('cal', 4);
+  const left = im('sup', 0) + im('inf', 2) + im('reloj', 5), right = im('cap', 1) + im('bufanda', 3) + im('acc', 4) + im('cal', 6);
   const col = h => h ? `<div class="lc-col">${h}</div>` : '';
   const rows = SLOTS.filter(c => its[c.id]).map(c => {
     const it = its[c.id];
@@ -750,7 +752,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSheet(); });
 
 /* ---------- Inicio ---------- */
-const SEED = [{"seed": "cat-01", "name": "Sudadera Gris Con Capucha", "brand": "Runza Autopartes", "cat": "sup", "img": "assets/01.webp"}, {"seed": "cat-02", "name": "Suéter Café Cuello Chal", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/02.webp"}, {"seed": "cat-03", "name": "Sudadera Roja Medio Cierre", "brand": "The North Face", "cat": "sup", "img": "assets/03.webp"}, {"seed": "cat-04", "name": "Sudadera Azul Cuello Redondo", "brand": "Gap", "cat": "sup", "img": "assets/04.webp"}, {"seed": "cat-05", "name": "Chaqueta Deportiva Negra Bélgica", "brand": "Adidas", "cat": "sup", "img": "assets/05-corregida.webp"}, {"seed": "cat-06", "name": "Chaqueta Deportiva Blanca", "brand": "Adidas", "cat": "sup", "img": "assets/06.webp"}, {"seed": "cat-07", "name": "Chamarra Azul Marino Con Cuadros", "brand": "Banana Republic", "cat": "sup", "img": "assets/07.webp"}, {"seed": "cat-08", "name": "Chamarra De Mezclilla Beige", "brand": "C&A", "cat": "sup", "img": "assets/08.webp"}, {"seed": "cat-09", "name": "Chamarra De Mezclilla Azul Claro", "brand": "Next & Co", "cat": "sup", "img": "assets/09.webp"}, {"seed": "cat-10", "name": "Camisa Blanca De Vestir Cuello Italiano", "brand": "Banana Republic", "cat": "sup", "img": "assets/10.webp"}, {"seed": "cat-11", "name": "Camisa De Cuadritos Beige", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/11.webp"}, {"seed": "cat-12", "name": "Camisa Oxford Blanca Button-Down", "brand": "American Eagle", "cat": "sup", "img": "assets/12.webp"}, {"seed": "cat-13", "name": "Polo Negra Tejida Cuello Abierto", "brand": "Scappino", "cat": "sup", "img": "assets/13.webp"}, {"seed": "cat-14", "name": "Polo Gris Oxford", "brand": "Burberry", "cat": "sup", "img": "assets/14.webp"}, {"seed": "cat-15", "name": "Polo Gris Jaspeada", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/15.webp"}, {"seed": "cat-16", "name": "Polo Blanca", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/16.webp"}, {"seed": "cat-17", "name": "Polo Azul Marino", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/17.webp"}, {"seed": "cat-18", "name": "Polo Deportiva Azul Marino", "brand": "The North Face", "cat": "sup", "img": "assets/18.webp"}, {"seed": "cat-19", "name": "Pantalón Chino Gris", "brand": "SONOMA", "cat": "inf", "img": "assets/19.webp"}, {"seed": "cat-20", "name": "Pantalón Chino Caqui", "brand": "GAP", "cat": "inf", "img": "assets/20.webp"}, {"seed": "cat-21", "name": "Pantalón Chino Beige", "brand": "H&M", "cat": "inf", "img": "assets/21.webp"}, {"seed": "cat-22", "name": "Jeans Negros Desgastados", "brand": "Springfield", "cat": "inf", "img": "assets/22.webp"}, {"seed": "cat-23", "name": "Jeans Índigo", "brand": "Levi's", "cat": "inf", "img": "assets/23.webp"}, {"seed": "cat-24", "name": "Saco Azul Marino", "brand": "Epsilon", "cat": "sup", "img": "assets/24.webp"}, {"seed": "cat-25", "name": "Camiseta Azul Marino Tommy", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/25.webp"}, {"seed": "cat-26", "name": "Camiseta Beige", "brand": "H&M", "cat": "sup", "img": "assets/26.webp"}, {"seed": "cat-27", "name": "Camiseta Gris Claro", "brand": "Under Armour", "cat": "sup", "img": "assets/27.webp"}, {"seed": "cat-28", "name": "Camiseta Negra Adidas", "brand": "Adidas", "cat": "sup", "img": "assets/28.webp"}, {"seed": "cat-29", "name": "Camiseta Negra Tommy", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/29.webp"}, {"seed": "cat-30", "name": "Suéter Burdeos Cable", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/30.webp"}, {"seed": "cat-31", "name": "Suéter Crema Cable", "brand": "That's It", "cat": "sup", "img": "assets/31.webp"}, {"seed": "cat-32", "name": "Suéter Camel Rayas", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/32.webp"}, {"seed": "cat-33", "name": "Suéter Olivo Cuello Alto", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/33.webp"}, {"seed": "cat-34", "name": "Tenis Negros Estampados", "brand": "Asics", "cat": "cal", "img": "assets/34.webp"}, {"seed": "cat-35", "name": "Tenis Blancos Estampados", "brand": "Asics", "cat": "cal", "img": "assets/35.webp"}, {"seed": "cat-36", "name": "Tenis Negros Amarillos", "brand": "Zegna", "cat": "cal", "img": "assets/36.webp"}, {"seed": "cat-37", "name": "Tenis Asics Retro Blancos", "brand": "Asics", "cat": "cal", "img": "assets/37.webp"}, {"seed": "cat-38", "name": "Tenis Nike Negros", "brand": "Nike", "cat": "cal", "img": "assets/38.webp"}, {"seed": "extra-nike-playera", "name": "Playera Verde Limón Dri-Fit", "brand": "Nike", "cat": "sup", "img": "assets/nike-playera.webp"}, {"seed": "cat-39", "name": "Pants Deportivo Naranja", "brand": "Adidas", "cat": "inf", "img": "assets/39.webp"}, {"seed": "cat-40", "name": "Pants Deportivo Rojo Rayas Azules", "brand": "Adidas", "cat": "inf", "img": "assets/40.webp"}, {"seed": "cat-41", "name": "Pants Deportivo Negro España", "brand": "Adidas", "cat": "inf", "img": "assets/41.webp"}, {"seed": "cat-42", "name": "Pants Gris Tres Rayas", "brand": "Adidas", "cat": "inf", "img": "assets/42.webp"}, {"seed": "cat-43", "name": "Pantalón Negro", "brand": "American Eagle", "cat": "inf", "img": "assets/43.webp"}, {"seed": "cat-44", "name": "Jeans Azul Claro", "brand": "Levi's", "cat": "inf", "img": "assets/44.webp"}, {"seed": "cat-45", "name": "Playera Amarilla Manga Corta", "brand": "", "cat": "sup", "img": "assets/45.webp"}, {"seed": "cat-46", "name": "Jeans Negros Rectos", "brand": "Levi's", "cat": "inf", "img": "assets/46.webp"}, {"seed": "cat-47", "name": "Bufanda Café De Lana Y Cashmere", "brand": "", "cat": "acc", "img": "assets/47.webp"}, {"seed": "cat-48", "name": "Reloj De Acero Esfera Café", "brand": "Patek Philippe", "cat": "acc", "img": "assets/48.webp"}, {"seed": "cat-49", "name": "Reloj Cronógrafo Oro Rosa", "brand": "TAG Heuer", "cat": "acc", "img": "assets/49.webp"}];
+const SEED = [{"seed": "cat-01", "name": "Sudadera Gris Con Capucha", "brand": "Runza Autopartes", "cat": "sup", "img": "assets/01.webp"}, {"seed": "cat-02", "name": "Suéter Café Cuello Chal", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/02.webp"}, {"seed": "cat-03", "name": "Sudadera Roja Medio Cierre", "brand": "The North Face", "cat": "sup", "img": "assets/03.webp"}, {"seed": "cat-04", "name": "Sudadera Azul Cuello Redondo", "brand": "Gap", "cat": "sup", "img": "assets/04.webp"}, {"seed": "cat-05", "name": "Chaqueta Deportiva Negra Bélgica", "brand": "Adidas", "cat": "sup", "img": "assets/05-corregida.webp"}, {"seed": "cat-06", "name": "Chaqueta Deportiva Blanca", "brand": "Adidas", "cat": "sup", "img": "assets/06.webp"}, {"seed": "cat-07", "name": "Chamarra Azul Marino Con Cuadros", "brand": "Banana Republic", "cat": "sup", "img": "assets/07.webp"}, {"seed": "cat-08", "name": "Chamarra De Mezclilla Beige", "brand": "C&A", "cat": "sup", "img": "assets/08.webp"}, {"seed": "cat-09", "name": "Chamarra De Mezclilla Azul Claro", "brand": "Next & Co", "cat": "sup", "img": "assets/09.webp"}, {"seed": "cat-10", "name": "Camisa Blanca De Vestir Cuello Italiano", "brand": "Banana Republic", "cat": "sup", "img": "assets/10.webp"}, {"seed": "cat-11", "name": "Camisa De Cuadritos Beige", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/11.webp"}, {"seed": "cat-12", "name": "Camisa Oxford Blanca Button-Down", "brand": "American Eagle", "cat": "sup", "img": "assets/12.webp"}, {"seed": "cat-13", "name": "Polo Negra Tejida Cuello Abierto", "brand": "Scappino", "cat": "sup", "img": "assets/13.webp"}, {"seed": "cat-14", "name": "Polo Gris Oxford", "brand": "Burberry", "cat": "sup", "img": "assets/14.webp"}, {"seed": "cat-15", "name": "Polo Gris Jaspeada", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/15.webp"}, {"seed": "cat-16", "name": "Polo Blanca", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/16.webp"}, {"seed": "cat-17", "name": "Polo Azul Marino", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/17.webp"}, {"seed": "cat-18", "name": "Polo Deportiva Azul Marino", "brand": "The North Face", "cat": "sup", "img": "assets/18.webp"}, {"seed": "cat-19", "name": "Pantalón Chino Gris", "brand": "SONOMA", "cat": "inf", "img": "assets/19.webp"}, {"seed": "cat-20", "name": "Pantalón Chino Caqui", "brand": "GAP", "cat": "inf", "img": "assets/20.webp"}, {"seed": "cat-21", "name": "Pantalón Chino Beige", "brand": "H&M", "cat": "inf", "img": "assets/21.webp"}, {"seed": "cat-22", "name": "Jeans Negros Desgastados", "brand": "Springfield", "cat": "inf", "img": "assets/22.webp"}, {"seed": "cat-23", "name": "Jeans Índigo", "brand": "Levi's", "cat": "inf", "img": "assets/23.webp"}, {"seed": "cat-24", "name": "Saco Azul Marino", "brand": "Epsilon", "cat": "sup", "img": "assets/24.webp"}, {"seed": "cat-25", "name": "Camiseta Azul Marino Tommy", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/25.webp"}, {"seed": "cat-26", "name": "Camiseta Beige", "brand": "H&M", "cat": "sup", "img": "assets/26.webp"}, {"seed": "cat-27", "name": "Camiseta Gris Claro", "brand": "Under Armour", "cat": "sup", "img": "assets/27.webp"}, {"seed": "cat-28", "name": "Camiseta Negra Adidas", "brand": "Adidas", "cat": "sup", "img": "assets/28.webp"}, {"seed": "cat-29", "name": "Camiseta Negra Tommy", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/29.webp"}, {"seed": "cat-30", "name": "Suéter Burdeos Cable", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/30.webp"}, {"seed": "cat-31", "name": "Suéter Crema Cable", "brand": "That's It", "cat": "sup", "img": "assets/31.webp"}, {"seed": "cat-32", "name": "Suéter Camel Rayas", "brand": "Tommy Hilfiger", "cat": "sup", "img": "assets/32.webp"}, {"seed": "cat-33", "name": "Suéter Olivo Cuello Alto", "brand": "Polo Ralph Lauren", "cat": "sup", "img": "assets/33.webp"}, {"seed": "cat-34", "name": "Tenis Negros Estampados", "brand": "Asics", "cat": "cal", "img": "assets/34.webp"}, {"seed": "cat-35", "name": "Tenis Blancos Estampados", "brand": "Asics", "cat": "cal", "img": "assets/35.webp"}, {"seed": "cat-36", "name": "Tenis Negros Amarillos", "brand": "Zegna", "cat": "cal", "img": "assets/36.webp"}, {"seed": "cat-37", "name": "Tenis Asics Retro Blancos", "brand": "Asics", "cat": "cal", "img": "assets/37.webp"}, {"seed": "cat-38", "name": "Tenis Nike Negros", "brand": "Nike", "cat": "cal", "img": "assets/38.webp"}, {"seed": "extra-nike-playera", "name": "Playera Verde Limón Dri-Fit", "brand": "Nike", "cat": "sup", "img": "assets/nike-playera.webp"}, {"seed": "cat-39", "name": "Pants Deportivo Naranja", "brand": "Adidas", "cat": "inf", "img": "assets/39.webp"}, {"seed": "cat-40", "name": "Pants Deportivo Rojo Rayas Azules", "brand": "Adidas", "cat": "inf", "img": "assets/40.webp"}, {"seed": "cat-41", "name": "Pants Deportivo Negro España", "brand": "Adidas", "cat": "inf", "img": "assets/41.webp"}, {"seed": "cat-42", "name": "Pants Gris Tres Rayas", "brand": "Adidas", "cat": "inf", "img": "assets/42.webp"}, {"seed": "cat-43", "name": "Pantalón Negro", "brand": "American Eagle", "cat": "inf", "img": "assets/43.webp"}, {"seed": "cat-44", "name": "Jeans Azul Claro", "brand": "Levi's", "cat": "inf", "img": "assets/44.webp"}, {"seed": "cat-45", "name": "Playera Amarilla Manga Corta", "brand": "", "cat": "sup", "img": "assets/45.webp"}, {"seed": "cat-46", "name": "Jeans Negros Rectos", "brand": "Levi's", "cat": "inf", "img": "assets/46.webp"}, {"seed": "cat-47", "name": "Bufanda Café De Lana Y Cashmere", "brand": "Scappino", "cat": "acc", "img": "assets/47.webp"}, {"seed": "cat-48", "name": "Reloj De Acero Esfera Café", "brand": "Patek Philippe", "cat": "acc", "img": "assets/48.webp"}, {"seed": "cat-49", "name": "Reloj Cronógrafo Oro Rosa", "brand": "TAG Heuer", "cat": "acc", "img": "assets/49.webp"}];
 
 /* Agrega el catálogo una sola vez: no duplica prendas con el mismo nombre ni revive las que el usuario borró. */
 function seedCatalog(){
@@ -784,7 +786,7 @@ function byFreshness(a, b){
 function suggestToday(){
   const d = {};
   SLOTS.forEach(c => {
-    if(c.id === 'cap'){ d.cap = NONE; return; }
+    if(OPT[c.id]){ d[c.id] = NONE; return; }
     const its = S.items.filter(i => slotOf(i) === c.id).sort(byFreshness);
     if(its.length) d[c.id] = its[0].id;
   });
@@ -841,7 +843,7 @@ const TAGS = {
   'cat-49':['black',3,0,'watch']
 };
 const COLOR_WORDS = [['azul marino','navy'],['burdeos','burgundy'],['caqui','khaki'],['crema','cream'],['beige','beige'],['camel','camel'],['olivo','olive'],['verde','olive'],['negr','black'],['blanc','white'],['gris','gray'],['roj','red'],['café','brown'],['cafe','brown'],['amarill','lime'],['índigo','denim'],['indigo','denim'],['mezclilla','denim'],['azul','steel']];
-const KIND_WORDS = [['blazer','blazer',5,1.5],['saco','blazer',5,1.5],['chamarra','jacket',2,1],['chaqueta','jacket',1,1],['sudadera','hoodie',1,2],['suéter','sweater',4,2],['sueter','sweater',4,2],['camisa','shirt',4,.5],['polo','polo',3,.3],['playera','tee',2,0],['camiseta','tee',2,0],['pantal','chino',4,1],['jeans','jeans',2,1],['short','chino',2,0],['tenis','shoes',2,0],['zapato','shoes',4,0],['bota','shoes',3,0]];
+const KIND_WORDS = [['blazer','blazer',5,1.5],['saco','blazer',5,1.5],['chamarra','jacket',2,1],['chaqueta','jacket',1,1],['sudadera','hoodie',1,2],['suéter','sweater',4,2],['sueter','sweater',4,2],['camisa','shirt',4,.5],['polo','polo',3,.3],['playera','tee',2,0],['camiseta','tee',2,0],['pantal','chino',4,1],['jeans','jeans',2,1],['short','chino',2,0],['bufanda','scarf',3,.8],['reloj','watch',3,0],['tenis','shoes',2,0],['zapato','shoes',4,0],['bota','shoes',3,0]];
 function tagOf(it){
   const t = TAGS[it.id]; if(t) return {c:t[0], f:t[1], w:t[2], k:t[3], b:!!t[4]};
   const n = (it.name || '').toLowerCase();
@@ -940,16 +942,58 @@ function pickLayer(sup, inf, cal, ctx){
   }
   return best;
 }
-const withLayer = c => { const sup = S.items.find(i => i.id === c.sup), inf = S.items.find(i => i.id === c.inf), cal = S.items.find(i => i.id === c.cal);
-  if(!S.items.some(i => slotOf(i) === 'cap')) return c;
-  const L = sup && inf ? pickLayer(sup, inf, cal, ctxNow()) : null;
-  return {...c, cap: L ? L.id : NONE}; };
+/* Bufanda: solo si hace frío (o el modo es formal y refresca) y combina con lo que lleva puesto */
+function pickScarf(sup, inf, cap, ctx){
+  const scarves = S.items.filter(i => slotOf(i) === 'bufanda');
+  if(!scarves.length) return null;
+  const tmin = ctx.tmin == null ? ctx.t : ctx.tmin;
+  if(tmin == null) return null;
+  const T = tagOf(sup), B = tagOf(inf), O = cap ? tagOf(cap) : null, target = MODES[ctx.mode].f;
+  if(T.f < 2 || ['hoodie','fleece','sweatshirt'].includes(T.k)) return null; // no con sudaderas ni ropa deportiva
+  if(!(tmin < 13 || (tmin < 16 && target >= 3.4) || (tmin < 15 && O))) return null;
+  let best = null, bs = -Infinity;
+  for(const sc of scarves){
+    const C = tagOf(sc);
+    const pr = [pairScore(C.c, T.c), pairScore(C.c, B.c)].concat(O ? [pairScore(C.c, O.c)] : []);
+    const avg = pr.reduce((a, b) => a + b, 0) / pr.length;
+    if(avg < -1 || Math.min(...pr) <= -2) continue;
+    const v = avg + .6 * freshPenalty(sc.id);
+    if(v > bs){ bs = v; best = sc; }
+  }
+  return best;
+}
+/* Reloj: con evento formal o de salida; no con ropa deportiva. Elige por formalidad y color */
+function pickWatch(sup, inf, ctx){
+  const watches = S.items.filter(i => slotOf(i) === 'reloj');
+  if(!watches.length) return null;
+  const T = tagOf(sup), B = tagOf(inf), target = MODES[ctx.mode].f, avgF = (T.f + B.f) / 2;
+  if(!((target >= 2.8 && avgF >= 2) || avgF >= 3)) return null;
+  let best = null, bs = -Infinity;
+  for(const w of watches){
+    const W = tagOf(w);
+    const v = -1.0 * Math.abs(W.f - Math.max(target, avgF)) + .35 * (pairScore(W.c, T.c) + pairScore(W.c, B.c)) + .6 * freshPenalty(w.id);
+    if(v > bs){ bs = v; best = w; }
+  }
+  return best;
+}
+/* Cada pieza opcional (capa, bufanda, reloj) puede ir o no: se arma la mejor combinación según calendario y clima */
+const withExtras = c => {
+  const sup = S.items.find(i => i.id === c.sup), inf = S.items.find(i => i.id === c.inf), cal = S.items.find(i => i.id === c.cal);
+  const out = {...c}, ctx = ctxNow();
+  const has = id => S.items.some(i => slotOf(i) === id);
+  let L = null;
+  if(has('cap')){ L = sup && inf ? pickLayer(sup, inf, cal, ctx) : null; out.cap = L ? L.id : NONE; }
+  if(has('bufanda')){ const sc = sup && inf ? pickScarf(sup, inf, L, ctx) : null; out.bufanda = sc ? sc.id : NONE; }
+  if(has('reloj')){ const w = sup && inf ? pickWatch(sup, inf, ctx) : null; out.reloj = w ? w.id : NONE; }
+  if(has('acc')) out.acc = NONE;
+  return out;
+};
 function suggestSmart(){
   if(!hasEvent()) return {};
   const r = rankCombos(ctxNow());
   if(!r.length) return suggestToday();
   const {s, ...pick} = r[0];
-  return withLayer(pick);
+  return withExtras(pick);
 }
 function suggestAnother(){
   if(!hasEvent()) return;
@@ -963,7 +1007,7 @@ function suggestAnother(){
   const w = pool.map((c, i) => Math.exp(-i * .5)); let x = Math.random() * w.reduce((a, b) => a + b, 0), k = 0;
   while(k < pool.length - 1 && (x -= w[k]) > 0) k++;
   const {s, ...pick} = pool[k];
-  S.draft = withLayer(pick); S.draftManual = dayKey(new Date()); save(); renderBuild();
+  S.draft = withExtras(pick); S.draftManual = dayKey(new Date()); save(); renderBuild();
 }
 function whyText(){
   const c = ctxNow(), p = buildPicks();
@@ -973,6 +1017,7 @@ function whyText(){
     parts.push(t < 14 ? 'Hace frío en la mañana, así que va algo abrigador' : t < 19 ? 'Mañana fresca, abrigo ligero' : t < 24 ? 'Clima templado' : 'Día cálido, ropa ligera');
     const L = S.items.find(i => i.id === p.cap);
     if(L) parts.push(tagOf(L).k === 'blazer' ? 'con blazer para verte más formal' : 'con chamarra para las primeras horas');
+    if(S.items.some(i => i.id === p.bufanda)) parts.push('con bufanda por el frío');
     if(c.rain) parts.push('con probabilidad de lluvia');
   }
   const top = S.items.find(i => i.id === p.sup), bot = S.items.find(i => i.id === p.inf);
@@ -980,6 +1025,7 @@ function whyText(){
     const a = tagOf(top), b = tagOf(bot);
     parts.push(GROUP[a.c] === 'bold' || GROUP[b.c] === 'bold' ? 'un solo color llamativo con neutros' : GROUP[a.c] === 'earth' ? 'tono tierra con neutros' : 'neutros que combinan');
   }
+  if(S.items.some(i => i.id === p.reloj)) parts.push('con reloj para cerrar el look');
   return parts.length ? parts.join(', ').replace(/^./, m => m.toUpperCase()) + '.' : '';
 }
 

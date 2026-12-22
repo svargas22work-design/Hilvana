@@ -400,7 +400,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v24';
+const APP_V = 'v25';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -1235,7 +1235,7 @@ function wearOutfit(id){
 }
 async function login(){
   if(!window.FB) return toast(navigator.onLine ? 'Aún cargando, inténtalo en un momento' : 'Necesitas conexión para entrar');
-  const b = $('#loginBtn'); b.disabled = true;
+  const b = $('#loginBtn'); b.disabled = true; setTimeout(() => { b.disabled = false; }, 2500);   // evita el doble toque, pero si cierras la ventana puedes intentar de nuevo
   try{ await gotToken(await window.FB.signIn()); }
   catch(e){ const c = e && e.code || ''; if(!/closed-by-user|cancelled-popup/.test(c)) toast(/popup-blocked/.test(c) ? 'Permite ventanas emergentes para entrar con Google' : /network/.test(c) || !navigator.onLine ? 'Sin conexión: no se pudo entrar' : 'No se pudo iniciar sesión. Inténtalo otra vez'); }
   finally{ b.disabled = false; }

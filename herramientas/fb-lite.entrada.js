@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, onAuthStateChanged, signInWithPopup, getRedirectResult, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signOut } from 'firebase/auth';
-import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc } from 'firebase/firestore/lite';
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc } from 'firebase/firestore/lite';
 
 const app = initializeApp({
   apiKey: "AIzaSyCZbYV3etql6EVsBc5Yv-UOzVouosHPC8Y",
@@ -23,6 +23,7 @@ window.FB = {
   signIn: async () => pack(await signInWithPopup(auth, provider(), browserPopupRedirectResolver)),
   signOut: () => signOut(auth),
   list: async path => (await getDocs(collection(db, path))).docs.map(d => d.data()),
+  get: async path => { const d = await getDoc(doc(db, path)); return d.exists() ? d.data() : null; },
   set: (path, data) => setDoc(doc(db, path), JSON.parse(JSON.stringify(data))),
   del: path => deleteDoc(doc(db, path))
 };

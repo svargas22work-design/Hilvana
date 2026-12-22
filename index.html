@@ -400,7 +400,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v25';
+const APP_V = 'v26';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -449,7 +449,7 @@ const GROUPS = [
 const COLOR_ORDER = ['white','cream','beige','khaki','camel','brown','burgundy','olive','gray','steel','denim','navy','black','red','lime'];
 
 /* ---------- Guardado en el teléfono (IndexedDB) ---------- */
-let S = {items:[], outfits:[], draft:{}, seeded:[], usage:{}, log:{}, draftDay:'', draftManual:'', draftAt:0, sugKey:''};
+let S = {items:[], outfits:[], draft:{}, seeded:[], usage:{}, log:{}, draftDay:'', draftManual:'', draftAt:0, sugKey:'', rolled:null};
 let BASE = null;            // huella de lo último que se sincronizó con la nube
 let persistOK = true, saveT = 0, pushT = 0, dbp = null;
 const idb = () => dbp ||= new Promise((res, rej) => {
@@ -491,6 +491,9 @@ function hash(v){
 const metaOf = () => ({kind:'meta', outfits:S.outfits, draft:S.draft, seeded:S.seeded, usage:S.usage, log:S.log, draftDay:S.draftDay || '', manual:S.draftManual || '', draftAt:S.draftAt || 0, sugKey:S.sugKey || ''});
 const huellas = list => Object.fromEntries(list.map(x => [x.id, hash(x)]));
 
+/* Última palabra sobre el outfit de un día: 0 = sugerencia automática; si alguien eligió, la hora en que lo hizo */
+const lastWord = (day, manual, at) => at || (manual && manual === day ? 1 : 0);
+
 /* Une tres versiones: lo de aquí, lo de la nube y lo último sincronizado */
 function merge3(local, cloud, base, known){
   const L = new Map(local.map(x => [x.id, x])), C = new Map(cloud.map(x => [x.id, x])), out = [];
@@ -510,10 +513,16 @@ function mergeCloud(docs){
   S.items = merge3(S.items, cloud, b && b.items, id => gone.has(id));
   S.outfits = merge3(S.outfits, meta.outfits || [], b && b.outfits, () => false).sort((x, y) => (y.created || 0) - (x.created || 0));
   S.seeded = [...new Set([...(meta.seeded || []), ...S.seeded])];
-  S.log = {...(meta.log || {}), ...S.log};
+  // Registro de uso: cada día cuenta lo que quedó al final. Si el otro dispositivo aún no cambia de día, se toma el outfit que dejó
+  const day = meta.draftDay || '', at = lastWord(day, meta.manual, meta.draftAt), log = {...(meta.log || {})};
+  if(day && day < dayKey() && !log[day] && at >= (S.rolled && S.rolled.day === day ? S.rolled.at : 0)){ const p = buildPicks(meta.draft || {}); if(Object.keys(p).length) log[day] = p; }
+  const mine = Object.keys(S.log).sort(), min = mine.length >= 120 ? mine[0] : '';   // lo más viejo ya se soltó aquí: no se cuenta otra vez
+  for(const d in log) if(d >= min) logDay(d, log[d]);
   for(const [id, u] of Object.entries(meta.usage || {})){ const m = S.usage[id] || {n:0, last:''}; S.usage[id] = {n:Math.max(m.n || 0, u.n || 0), last:(m.last || '') > (u.last || '') ? m.last : u.last || ''}; }
-  const stamp = (d, at) => (d || '') + '|' + String(at || 0).padStart(14, '0');
-  if(stamp(meta.draftDay, meta.draftAt) > stamp(S.draftDay, S.draftAt)) Object.assign(S, {draft:meta.draft || {}, draftDay:meta.draftDay || '', draftManual:meta.manual || '', draftAt:meta.draftAt || 0, sugKey:meta.sugKey || ''});
+  // Outfit de hoy: gana la elección más reciente; si nadie ha elegido, se queda la sugerencia que ya estaba en la nube (la misma en todos lados)
+  const here = lastWord(S.draftDay, S.draftManual, S.draftAt);
+  if(day > (S.draftDay || '') || day && day === S.draftDay && at >= here){ PIN = null; Object.assign(S, {draft:meta.draft || {}, draftDay:day, draftManual:meta.manual || '', draftAt:meta.draftAt || 0, sugKey:meta.sugKey || ''}); }
+  else if(!here) S.sugKey = '';                                             // se había sugerido sin saber lo que usaste en el otro dispositivo: se recalcula
   BASE = {uid:ME, items:huellas(cloud), outfits:huellas(meta.outfits || []), meta:meta.kind ? hash(meta) : ''};
 }
 const estado = () => hash([S.items.map(i => [i.id, i.name, i.brand, i.img.length]), S.outfits, S.draft]);
@@ -537,19 +546,25 @@ async function cloudPush(){
   if(!ME || !window.FB || !BASE || !synced) return;                        // primero se lee la nube, luego se sube
   if(!navigator.onLine) return setSync('off');
   if(pushing){ again = true; return; }
-  pushing = true;
+  pushing = true; let stale = false;
   try{
     const up = S.items.filter(i => hash(i) !== BASE.items[i.id]), here = new Set(S.items.map(i => i.id));
     let del = Object.keys(BASE.items).filter(id => !here.has(id));
     if(!S.items.length || del.length > 12) del = [];                        // seguro: jamás un borrado masivo
-    if(up.length || del.length || hash(metaOf()) !== BASE.meta) setSync('busy');
+    if(up.length || del.length || hash(metaOf()) !== BASE.meta){
+      setSync('busy');
+      if(Date.now() - lastPull > 3000 && window.FB.get){                    // ¿otro dispositivo guardó algo mientras tanto? Primero se une, luego se sube
+        const c = await withTimeout(window.FB.get(path('meta')), 15000).catch(e => { if(e && e.code === 'permission-denied') return null; throw e; });
+        if((c ? hash(c) : '') !== BASE.meta){ stale = true; return; }
+      }
+    }
     for(let i = 0; i < up.length; i += 6) await Promise.all(up.slice(i, i + 6).map(async it => { const h = hash(it); await withTimeout(window.FB.set(path(it.id), it), 20000); BASE.items[it.id] = h; }));
     for(const id of del){ await withTimeout(window.FB.del(path(id)), 20000); delete BASE.items[id]; }
     const m = metaOf(), mh = hash(m);
     if(mh !== BASE.meta){ const fo = huellas(S.outfits); await withTimeout(window.FB.set(path('meta'), m), 20000); BASE.meta = mh; BASE.outfits = fo; }
     await persist(); setSync('ok');
   }catch(e){ setSync('err'); pushT = setTimeout(cloudPush, 30000); }
-  finally{ pushing = false; if(again){ again = false; cloudPush(); } }
+  finally{ pushing = false; if(stale){ again = false; cloudSync(); } else if(again){ again = false; cloudPush(); } }
 }
 function setStatus(t){ $('#status').textContent = t; }
 function setSync(s){
@@ -695,13 +710,14 @@ function suggest(o = {}){
   SLOTS.forEach(c => { const its = S.items.filter(i => slotOf(i) === c.id); if(its.length) d[c.id] = OPT[c.id] ? NONE : its.sort((a, b) => freshPenalty(b.id) - freshPenalty(a.id))[0].id; });
   return d;
 }
-function setDraft(d, manual){ S.draft = d; S.draftManual = manual ? dayKey() : ''; S.draftAt = Date.now(); save(); }
-/* La sugerencia del día se queda fija: solo cambia si cambia el tipo de día o si apenas se conoce el clima */
-const sugKeyNow = () => [dayKey(), hasEvent() ? currentMode() : 'libre', wxStats() ? 1 : 0].join('|');
-function refreshSuggestion(){
+function setDraft(d, manual, auto){ S.draft = d; S.draftManual = manual ? dayKey() : ''; S.draftAt = auto ? 0 : Date.now(); save(); }
+/* La sugerencia del día se queda fija, también entre dispositivos: solo cambia si cambia el tipo de día o si apenas se conoce el clima */
+const dayMode = () => hasEvent() ? currentMode() : 'libre', sugKeyNow = () => [dayKey(), dayMode(), wxStats() ? 1 : 0].join('|');
+function refreshSuggestion(user){
   if(S.draftManual === dayKey()) return false;
-  const k = sugKeyNow(); if(k === S.sugKey) return false;
-  S.sugKey = k; setDraft(hasEvent() ? suggest() : {}, false);
+  const [d, m, w] = (S.sugKey || '').split('|'), other = !CAL.known && /uni|salida/.test(m);   // otro dispositivo sí conoce tu calendario
+  if(!user && d === dayKey() && (other || m === dayMode() && (w === '1' || !wxStats()))) return false;
+  S.sugKey = sugKeyNow(); setDraft(hasEvent() ? suggest() : {}, false, !user);
   if(TAB === 'build') renderBuild({stagger:true});
   return true;
 }
@@ -711,20 +727,24 @@ function suggestAnother(){
   for(const k in SEEN_W){ const id = S.draft[k]; if(id && id !== NONE) S.seen.m[id] = (S.seen.m[id] || 0) + SEEN_W[k]; }
   setDraft(suggest({seen: S.seen.m}), true);
 }
+/* Da por usado el outfit de un día; si ese día ya estaba registrado con otras prendas, corrige las cuentas */
+function logDay(day, picks){
+  const old = Object.values(S.log[day] || {}), now = Object.values(picks); S.log[day] = picks;
+  for(const id of old) if(!now.includes(id) && S.usage[id]){ const u = S.usage[id]; u.n--; if(u.last === day) u.last = Object.keys(S.log).filter(d => Object.values(S.log[d]).includes(id)).sort().pop() || ''; if(u.n < 1) delete S.usage[id]; }
+  for(const id of now) if(!old.includes(id)){ const u = S.usage[id] ||= {n:0, last:''}; u.n++; if((u.last || '') < day) u.last = day; }
+}
 /* Rotación automática: lo que quedó elegido al terminar el día se da por usado */
 function dailyRollover(){
   const today = dayKey();
   if(S.draftDay === today) return;
   if(S.draftDay && S.draftDay < today && !S.log[S.draftDay]){
     const picks = buildPicks(S.draft);
-    if(Object.keys(picks).length){
-      S.log[S.draftDay] = picks;
-      Object.values(picks).forEach(id => { const u = S.usage[id] || {n:0, last:''}; u.n++; if((u.last || '') < S.draftDay) u.last = S.draftDay; S.usage[id] = u; });
-    }
+    if(Object.keys(picks).length) logDay(S.draftDay, picks);
   }
+  S.rolled = {day: S.draftDay, at: lastWord(S.draftDay, S.draftManual, S.draftAt)};
   const keys = Object.keys(S.log).sort(); while(keys.length > 120) delete S.log[keys.shift()];
   PIN = null; S.seen = null; S.draftDay = today; S.sugKey = sugKeyNow();
-  setDraft(hasEvent() ? suggest() : {}, false);
+  setDraft(hasEvent() ? suggest() : {}, false, true);
 }
 const buildPicks = d => Object.fromEntries(SLOTS.map(c => [c.id, d[c.id]]).filter(([, id]) => id && id !== NONE && item(id)));
 
@@ -1260,7 +1280,7 @@ const ACT = {
   pin: el => pinItem(el.dataset.id), wear: el => wearOutfit(el.dataset.id), save: openSave, 'go-build': () => setTab('build'),
   'del-item': el => armed(el, () => deleteItem(el.dataset.id)), 'del-outfit': el => armed(el, () => deleteOutfit(el.dataset.id)),
   another: () => { tick(); flushPick(); suggestAnother(); renderBuild({stagger:true}); },
-  reset: () => { PIN = null; S.seen = null; S.draftManual = ''; S.sugKey = ''; refreshSuggestion(); },
+  reset: () => { PIN = null; S.seen = null; S.draftManual = ''; refreshSuggestion(true); },
   clear: () => { PIN = null; setDraft({}, false); renderBuild(); },
   signout: async () => { try{ await window.FB.signOut(); closeAll(); toast('Sesión cerrada'); }catch(e){ toast('No se pudo cerrar la sesión'); } }
 };

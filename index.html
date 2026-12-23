@@ -458,7 +458,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v33';
+const APP_V = 'v34';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -1574,14 +1574,14 @@ const ACT = {
   signout: async () => { try{ await window.FB.signOut(); closeAll(); toast('Sesión cerrada'); }catch(e){ toast('No se pudo cerrar la sesión'); } }
 };
 
-/* ---------- Navegación: cada pestaña recuerda dónde ibas y el botón Atrás regresa al clóset ---------- */
+/* ---------- Navegación: cada pestaña recuerda dónde ibas y el botón Atrás regresa a Armar (la pestaña de inicio) ---------- */
 let TAB = '';
 const scrolls = {}, TABS = ['closet','build','outfits'];
 function setTab(name, o = {}){
-  if(!TABS.includes(name)) name = 'closet';
+  if(!TABS.includes(name)) name = 'build';
   if(name === TAB && !o.force){ if(o.user) window.scrollTo({top:0, behavior: calm.matches ? 'auto' : 'smooth'}); if(name === 'build') renderBuild(o); return; }
   if(TAB){ flushPick(); scrolls[TAB] = window.scrollY; }
-  if(TAB && !o.pop){ if(name === 'closet' && history.state && history.state.tab){ history.back(); return; } history[TAB === 'closet' ? 'pushState' : 'replaceState'](name === 'closet' ? null : {tab:name}, ''); }
+  if(TAB && !o.pop){ if(name === 'build' && history.state && history.state.tab){ history.back(); return; } history[TAB === 'build' ? 'pushState' : 'replaceState'](name === 'build' ? null : {tab:name}, ''); }
   TAB = name;
   $$('.view').forEach(v => { const on = v.dataset.view === name; v.classList.toggle('active', on); v.hidden = !on; });
   $$('.tab').forEach((t, i) => { const on = t.dataset.tab === name; on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); if(on) $('#tabbar').style.setProperty('--idx', i); });
@@ -1596,7 +1596,7 @@ function setTab(name, o = {}){
   d.addEventListener('close', () => { wake?.release(); wake = null; }); }
 window.addEventListener('popstate', e => {
   if(!('CloseWatcher' in window) && ($('#sheet').open || $('#look').open)) return closeAll();
-  setTab(e.state && e.state.tab || 'closet', {pop:true});
+  setTab(e.state && e.state.tab || 'build', {pop:true});
 });
 
 /* ---------- Eventos ---------- */
@@ -1695,7 +1695,7 @@ if('serviceWorker' in navigator){
   await load(); seedCatalog();
   CAL = calDay(dayKey()); WX = wxDay(dayKey()); wxBusy = !WX;
   dailyRollover(); refreshSuggestion(); save();
-  setTab(history.state && history.state.tab || {'#armar':'build', '#outfits':'outfits'}[location.hash] || 'closet', {pop:true}); netState();
+  setTab(history.state && history.state.tab || {'#outfits':'outfits'}[location.hash] || 'build', {pop:true}); netState();
   setTimeout(() => $('#splash').classList.add('out'), Math.max(0, 620 - (performance.now() - t0)));
   loadWeather().then(newData); atMidnight();
   if('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => setTimeout(() => r.active && r.active.postMessage('ropa'), 2500));

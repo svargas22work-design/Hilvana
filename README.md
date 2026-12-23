@@ -1,6 +1,6 @@
 # Hilvana
 
-Clóset virtual personal: arma outfits según el día (Google Calendar), el clima y lo que ya usaste. Se instala como app desde el navegador.
+Clóset virtual personal: arma atuendos según el día (Google Calendar), el clima y lo que ya usaste. Se instala como app desde el navegador.
 
 https://svargas22work-design.github.io/Hilvana/
 

@@ -1,7 +1,7 @@
 {
   "name": "Hilvana",
   "short_name": "Hilvana",
-  "description": "Mi clóset virtual: arma outfits según el día y rota tus prendas.",
+  "description": "Mi clóset virtual: arma atuendos según el día y rota tus prendas.",
   "lang": "es-MX",
   "id": "./?app=hilvana",
   "start_url": "./",
@@ -35,21 +35,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Armar Outfit",
+      "name": "Armar Atuendo",
       "short_name": "Armar",
       "url": "./#armar",
-      "icons": [
-        {
-          "src": "icons/h-icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Mis Outfits",
-      "short_name": "Outfits",
-      "url": "./#outfits",
       "icons": [
         {
           "src": "icons/h-icon-192.png",

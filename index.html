@@ -354,6 +354,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after,::backdrop{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+.actions .btn:only-child{grid-column:1/-1;flex:1}
 </style>
 </head>
 <body>
@@ -415,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v35';
+const APP_V = 'v36';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');

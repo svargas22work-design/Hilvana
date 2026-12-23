@@ -139,32 +139,62 @@ button.pc:active img{transform:scale(.97)}
 .composer .stage{height:min(calc(100vw - 40px),45dvh,440px);min-height:240px}
 .why{min-height:42px;margin:12px 2px 0;font-size:14px;line-height:1.5;color:var(--muted);text-wrap:pretty}
 .why .link{padding:0;font-size:14px;color:var(--ink)}
-.knot-row{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);text-align:left;transition:border-color var(--fast)}
-.knot-row .knot{flex:none;width:72px;border-radius:var(--r-sm);background:var(--wash)}
-.knot-row .meta{flex:1}
-.knot-row b,.look-knot b{font:500 18px/1.2 var(--display)}
+.knot-row{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.kn-main{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:0;border:0;border-radius:var(--r-sm);background:none;text-align:left}
+.kn-main .knot{flex:none;width:80px;border-radius:var(--r-sm);background:var(--wash)}
+.kn-main .meta{flex:1;min-width:0}
+.kn-main b,.look-knot b{font:500 18px/1.2 var(--display)}
 .kw{font-size:13px;line-height:1.35;color:var(--muted)}
-.go{flex:none;width:20px;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.chg{font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.kn-go{flex:none;width:auto;min-height:44px;margin:0;padding:0 16px;font-size:14px}
+@media (max-width:599px){.kw{display:none}}
+@media (min-width:600px){.chg{display:none}}
 .knot{display:block;width:100%;height:auto}
-.knot .m{fill:#DCD8CE}.knot .n{fill:#C9C4B8}
-.knot .a,.knot .b{fill:var(--k);stroke:color-mix(in srgb,var(--k) 62%,#fff);stroke-width:.9;stroke-linejoin:round}
-.knot .b{fill:color-mix(in srgb,var(--k) 86%,#000)}
-.knot .l,.knot .f{fill:none;stroke:color-mix(in srgb,var(--k) 72%,#fff);stroke-width:.8;stroke-linecap:round}
-.knot .f{stroke:var(--k);stroke-width:1.2}
-.knot-view{margin:0 0 16px;padding:0 15%;border-radius:var(--r-md);background:var(--wash)}
+.knot{--t:color-mix(in srgb,var(--k) 90%,#fff)}
+.knot .tb{--t:color-mix(in srgb,var(--k) 72%,#E9D8C4)}
+.knot.fin .tb{--t:color-mix(in srgb,var(--k) 90%,#fff)}
+.knot .te{fill:var(--t)}
+.knot .so{fill:#1a0f08;opacity:.2;transform:translate(1.5px,3px)}
+.knot .os{fill:#000;opacity:.2}.knot .lu{fill:#fff;opacity:.09}
+.knot .do,.knot .or,.knot .fl{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.knot .do{stroke:color-mix(in srgb,var(--t) 74%,#fff);stroke-width:.7;opacity:.75}
+.knot .or{stroke:color-mix(in srgb,var(--t) 58%,#fff);stroke-width:1.1}
+.knot .fl{stroke:var(--t);stroke-width:1.7}
+.knot .to{fill:#D9D5CA}.knot .co{fill:none;stroke:#C2BDB0;stroke-width:1.2}.knot .cu{fill:#CBC6B9}
+.knot .pi{fill:#EBE3D6}.knot .sp{fill:#D6CBBA}.knot .ca{fill:none;stroke:#C9BDAB;stroke-width:1.4;stroke-linecap:round}.knot .pe{fill:#6B5E52}
+.knot .sc{fill:#2B3448}.knot .sl{fill:#38435B;stroke:#55617C;stroke-width:.8}
+.knot .pt circle{fill:var(--ink);stroke:#fff;stroke-width:1.4}.knot .pt.B circle{fill:#fff;stroke:var(--ink)}
+.knot .pt text{fill:#fff;font:600 11px var(--ui);text-anchor:middle}.knot .pt.B text{fill:var(--ink)}
+.knot.fin .pt{display:none}
+.fx path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fx .ha{stroke:#fff;stroke-width:7}.fx .pu,.fx .cb{stroke:var(--ink);stroke-width:2.8}.fx .pu{stroke-dasharray:7 6}
+.knot-view{margin:0 0 16px;padding:0 8%;border-radius:var(--r-md);background:var(--wash)}
 .knot-why{margin-top:10px}
 .knot-data{margin:14px 0 0}
-.steps{display:grid;gap:12px;margin:18px 0;padding:0;list-style:none;counter-reset:p}
-.steps li{display:grid;grid-template-columns:24px 1fr;counter-increment:p;line-height:1.45}
-.steps li::before{content:counter(p);font:500 19px/1.15 var(--display)}
+.knot .ri{fill:none;stroke:#B7B1A2;stroke-width:1}
+.guide h3{margin-top:2px}
+.g-bar{display:flex;gap:6px;margin:12px 0 14px}
+.g-bar i{flex:1;height:2px;border-radius:2px;background:var(--line);transition:background var(--dur)}
+.g-bar i.on{background:var(--ink)}
+.g-pic{overflow:hidden;border-radius:var(--r-md);background:var(--wash);touch-action:pan-y}
+.g-pic .knot{width:auto;max-width:100%;height:min(46dvh,420px);margin:0 auto;animation:g-in var(--dur) var(--ease)}
+.fx .pu{animation:g-fx .9s linear infinite}
+@keyframes g-in{from{opacity:.2}}
+@keyframes g-fx{to{stroke-dashoffset:-13}}
+.g-txt{min-height:4.2em;margin-top:16px;font-size:17px;line-height:1.4}
+.g-nav{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:8px}
+.g-nav .btn{margin:0}
+.g-note{margin-top:14px;font-size:13px;color:var(--muted)}
+.lnk{min-height:24px;padding:0;border:0;background:none;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:4px}
+@media (prefers-reduced-motion:reduce){.fx .pu,.g-pic .knot{animation:none}}
 .body .kicker.sub{margin-top:26px}
 .knots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 .knots button{padding:0 0 4px;border:0;background:none;font-size:13px;font-weight:500;line-height:1.25}
 .knots .knot{margin-bottom:6px;border-radius:var(--r-sm);background:var(--wash)}
 .knots [aria-pressed=true] .knot{box-shadow:0 0 0 1.5px var(--ink)}
-.look-knot{margin:12px 0 22px;padding:14px 16px 2px;border-radius:var(--r-md);background:var(--surface)}
-.look-knot .knot{width:150px;margin:0 auto 10px}
-.look-knot b{display:block;text-align:center}
+.look-knot{margin:12px 0 22px;padding:14px 16px 16px;border-radius:var(--r-md);background:var(--surface)}
+.look-knot .knot{width:200px;margin:0 auto 10px}
+.look-knot b{display:block;margin-bottom:12px;text-align:center}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .actions .btn{margin:0;padding-inline:10px}
 .slots{margin-top:16px}
@@ -326,7 +356,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
   .picked{display:none}
   .btn,.chip,.round,.tab,.seg button{transition-duration:var(--fast)}
   .btn:not(.primary):not(.danger):not(:disabled):hover,.chip:hover{border-color:var(--ink)}
-  .knot-row:hover{border-color:var(--ink)}
+  .kn-main:hover b{text-decoration:underline;text-underline-offset:4px}
   .btn.primary:not(:disabled):hover,.round:hover{background:#333}
   .seg button:hover,.tab:hover{color:var(--ink)}
   .card:hover .ph img,.opt:hover .ph img{transform:scale(1.04)}
@@ -403,7 +433,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
         <div class="left">
           <div class="stage" id="stage" role="group" aria-label="Tu outfit"><div class="fit"></div></div>
           <p class="why" id="why"></p>
-          <button class="knot-row" id="knot" data-act="knot" hidden></button>
+          <div class="knot-row" id="knot" hidden></div>
           <div class="actions" id="actions"></div>
         </div>
         <div class="right">
@@ -429,7 +459,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v30';
+const APP_V = 'v31';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -863,58 +893,28 @@ const SEED = [
 ].map(([seed, name, brand, cat, f]) => ({seed, name, brand, cat, img:`ropa/${f}.webp`}));
 
 /* ---------- Nudos de bufanda larga: cuál le queda a cada outfit y cómo se hace ---------- */
-/* Dibujo esquemático: maniquí y bufanda con pocas piezas (vueltas, puntas y nudo) */
-const DIB = (() => {
-  const T = 'translate(120 0) scale(-1 1)', p = (d, c = 'a') => `<path class="${c}" d="${d}"/>`, mir = s => `<g transform="${T}">${s}</g>`;
-  const tail = (x, y, w, len, r = 0) => { let f = ''; for(let i = 1; i < w; i += 3) f += `M${x + i} ${y + len}v6`; return `<g transform="rotate(${r} ${x + w/2} ${y})">${p(f, 'f')}${p(`M${x} ${y}h${w}v${len}h${-w}z`)}</g>`; };
-  const ring = (y, h, d = 13, e = 0) => p(`M${41 - e} ${y}C${43 - e} ${y + d} ${77 + e} ${y + d} ${79 + e} ${y}Q${86 + e} ${y + 1} ${85 + e} ${y + h}C${82 + e} ${y + h + d + 5} ${38 - e} ${y + h + d + 5} ${35 - e} ${y + h}Q${34 - e} ${y + 1} ${41 - e} ${y}Z`) + p(`M${39 - e} ${y + h*.55}C${44 - e} ${y + h*.55 + d + 2} ${76 + e} ${y + h*.55 + d + 2} ${81 + e} ${y + h*.55}`, 'l');
-  const lado = p('M37 122v6M40 122v6M43 122v6M46 122v6M49 122v6', 'f') + p('M42 58C35 66 34 84 34 97V122H51V97C51 86 51 76 48 64Q47 58 42 58Z') + p('M43 66C41 80 41 94 41 112', 'l'), ve = p('M39 59C37 72 44 86 55 98L66 91C57 82 51 72 50 63Z') + p('M44 64C45 76 51 85 59 93', 'l');
-  const nudo = (x, y, w, h, r = 0) => `<g transform="rotate(${r} ${x + w/2} ${y + h/2})">${p(`M${x + 3} ${y}Q${x + w/2} ${y - 4} ${x + w - 3} ${y}Q${x + w + 3} ${y + h/2} ${x + w - 2} ${y + h}Q${x + w/2} ${y + h + 4} ${x + 2} ${y + h}Q${x - 3} ${y + h/2} ${x + 3} ${y}Z`)}${p(`M${x + w*.36} ${y + 2}Q${x + w*.28} ${y + h/2} ${x + w*.36} ${y + h - 1}M${x + w*.66} ${y + 2}Q${x + w*.74} ${y + h/2} ${x + w*.66} ${y + h - 1}`, 'l')}</g>`;
-  const vs = ve + mir(ve);
-  return {
-    caida: lado + mir(lado),
-    hombro: tail(37, 76, 17, 44, 3) + ring(58, 17, 13, 2),
-    vuelta: tail(37, 78, 16, 40, 4) + tail(67, 78, 16, 32, -4) + ring(60, 13),
-    pasada: tail(37, 78, 16, 36, 4) + ring(60, 13) + tail(62, 64, 16, 48, -3) + p('M61 66Q70 58 79 65L79 70H61Z', 'b'),
-    doble: tail(41, 86, 15, 24, 5) + tail(64, 86, 15, 20, -5) + ring(69, 13, 13, 4) + ring(56, 12, 11, -1),
-    ascot: vs + tail(46, 92, 17, 26, 5) + tail(51, 84, 20, 36, -2) + p('M49 86Q60 76 73 85L71 93Q61 88 51 94Z', 'b'),
-    parisino: vs + tail(47, 98, 15, 22, 5) + tail(60, 98, 15, 24, -4) + nudo(48, 86, 25, 14),
-    inversa: ring(56, 22, 15, 2) + p('M38 66C46 84 74 84 82 66', 'l'),
-    metida: tail(45, 80, 15, 26, 4) + tail(60, 80, 15, 26, -4) + ring(57, 19, 14, 2),
-    cruzada: ring(58, 13) + tail(44, 82, 16, 30, 8) + tail(55, 72, 18, 42, -5) + p('M53 72Q63 61 75 71L73 80Q63 75 55 81Z', 'b'),
-    falso: vs + tail(44, 98, 15, 24, 6) + tail(60, 98, 15, 12, -6) + nudo(46, 84, 27, 19, -8),
-    trenzado: vs + tail(44, 98, 15, 22, 9) + tail(62, 98, 15, 22, -9) + p('M46 84L58 80L76 98L64 106Z') + p('M74 84L62 80L44 98L56 106Z', 'b') + p('M57 88L66 82L75 92L67 99Z'),
-    corbata: ring(58, 9, 15) + tail(50, 92, 15, 18, 5) + tail(50, 90, 20, 32) + p('M49 76H71L67 92H53Z') + p('M56 78L58 90M64 78L62 90', 'l'),
-    escondido: tail(45, 84, 14, 24, 9) + tail(61, 84, 14, 24, -9) + nudo(51, 80, 18, 12) + ring(56, 16, 14, 1),
-    infinito: ring(70, 13, 15, 5) + ring(56, 13, 12, 0),
-    manos: tail(43, 90, 15, 26, 6) + ring(58, 13) + p('M52 68Q60 60 68 68L70 92Q60 100 50 92Z', 'b') + tail(58, 82, 16, 32, -5) + p('M49 82Q60 74 74 82L73 90Q60 84 50 91Z'),
-    cascada: tail(40, 82, 15, 36, 3) + p('M36 66C38 90 54 116 66 124C82 110 86 88 85 64Z') + p('M42 76C50 92 72 92 82 72M46 88C54 100 72 100 81 84M54 104C60 109 70 107 76 98', 'l') + ring(57, 12),
-    pecho: p('M37 66L85 122H52C40 104 36 84 37 66Z', 'b') + p('M84 66C86 90 76 112 60 126H36L62 78Z') + p('M80 74C78 94 68 110 54 122', 'l') + ring(58, 13)
-  };
-})();
 const HEX = {white:'#D8D5CD', cream:'#D9CCB2', beige:'#C9B79C', khaki:'#B49468', camel:'#B07F4A', brown:'#4A2E23', burgundy:'#5E1B26', olive:'#4B4A2C', gray:'#85847F', steel:'#8AA3BA', denim:'#4A6079', navy:'#1F2A44', black:'#2A2A2A', red:'#A32A2A', lime:'#C9CC3F'};
-const knotSvg = (id, scarf) => `<svg class="knot" viewBox="0 46 120 86" style="--k:${HEX[scarf ? tagOf(scarf).c : 'brown'] || HEX.gray}" aria-hidden="true"><ellipse class="b" cx="60" cy="61" rx="22" ry="8"/><path class="m" d="M2 132C5 104 22 95 44 88C47 80 47 66 46 52H74C73 66 73 80 76 88C98 95 115 104 118 132Z"/><ellipse class="n" cx="60" cy="52" rx="14" ry="3"/>${DIB[id]}</svg>`;
 
-/* [nombre, abrigo 0-3, formalidad 1-5, dificultad 1-3, bulto 0-2, pasos, también conocido como]. Abrigo y dificultad según guías de sastrería masculina */
+/* [nombre, abrigo 0-3, formalidad 1-5, dificultad 1-3, bulto 0-2, también conocido como]. Abrigo y dificultad según guías de sastrería masculina */
 const NUDOS = {
-  caida:['Caída Clásica', 0, 5, 1, 0, ['Cuélgate la bufanda del cuello con las dos puntas parejas.', 'Déjala plana, por dentro de las solapas si llevas saco.'], 'Drape'],
-  hombro:['Sobre El Hombro', .6, 4, 1, .4, ['Cuélgate la bufanda dejando una punta más larga.', 'Echa la punta larga hacia atrás, por encima del hombro contrario.', 'Acomoda la tela para que cubra el cuello.'], 'Over the shoulder'],
-  vuelta:['Una Vuelta', 1.3, 2.8, 1, 1, ['Cuélgate la bufanda con una punta mucho más larga.', 'Dale una vuelta completa al cuello con la punta larga.', 'Empareja las dos puntas al frente y afloja la vuelta.'], 'Once around'],
-  pasada:['Vuelta Y Pasada', 1.6, 3, 1.5, 1.1, ['Da una vuelta al cuello y deja las dos puntas al frente.', 'Mete una punta por debajo de la vuelta, de abajo hacia arriba, y déjala caer por encima.', 'Aprieta lo justo para que no se mueva con el viento.'], 'Once around and through'],
-  doble:['Doble Vuelta', 3, 1.8, 1, 2, ['Cuélgate la bufanda con una punta muy corta.', 'Da dos vueltas al cuello con la punta larga.', 'Deja las dos puntas cortas al frente o escóndelas.'], 'Twice around'],
-  ascot:['Ascot', 1, 4.4, 1, .3, ['Cuélgate la bufanda con una punta un poco más larga.', 'Cruza la larga sobre la corta y pásala por debajo, de abajo hacia arriba, como al empezar una agujeta.', 'Deja caer la punta larga plana sobre la otra y sube el nudo al cuello.'], 'Overhand'],
-  parisino:['Parisino', 2, 4, 1, .8, ['Dobla la bufanda a la mitad para juntar las puntas.', 'Pásala por detrás del cuello: queda un aro de un lado y las puntas del otro.', 'Mete las dos puntas por el aro y ajusta.'], 'Francés, europeo o Chelsea'],
-  inversa:['Caída Inversa', 2, 3.2, 1, 1.2, ['Pon el centro de la bufanda al frente, sobre la garganta.', 'Pasa cada punta por encima del hombro, hacia atrás.', 'Déjalas caer por la espalda, parejas.'], 'Reverse drape'],
-  metida:['Vuelta Metida', 2.3, 3, 1.5, 1.3, ['Da una vuelta al cuello y deja las dos puntas al frente.', 'Mete las dos puntas por dentro de la vuelta, de arriba hacia abajo.', 'Esponja la vuelta para que tape el cuello.'], 'Reverse drape tuck'],
-  cruzada:['Vuelta Cruzada', 2.4, 3.6, 2, 1.2, ['Da una vuelta completa al cuello.', 'Cruza la punta larga sobre la corta.', 'Súbela por la abertura del cuello y déjala caer al frente.'], 'Reverse drape cross'],
-  falso:['Nudo Falso', 1.8, 4.2, 2, .8, ['Cuélgate la bufanda con una punta el doble de larga.', 'Haz un nudo sencillo y flojo en la punta larga, a la altura del pecho.', 'Pasa la punta corta por ese nudo.', 'Aprieta y súbelo hacia el cuello.'], 'Fake knot, The Count o pull-through'],
-  trenzado:['Trenzado', 2.4, 3.6, 3, 1.4, ['Dobla la bufanda a la mitad y pásala por detrás del cuello.', 'Mete solo una de las puntas por el aro.', 'Gira el aro media vuelta.', 'Mete la otra punta por el aro girado y ajusta.'], 'Pretzel, braid o four-in-hand doble'],
-  corbata:['Nudo De Corbata', 2, 4.5, 2.5, .8, ['Cuélgate la bufanda con una punta unos 30 cm más larga.', 'Cruza la larga sobre la corta y rodéala una vez.', 'Súbela por el hueco del cuello y bájala por dentro de la vuelta del frente.', 'Ajusta como una corbata, sin apretar de más.'], 'Four-in-hand'],
-  escondido:['Nudo Escondido', 2.6, 3, 2, 1.4, ['Da una vuelta al cuello y deja las puntas al frente.', 'Amarra las puntas con un nudo sencillo, cerca del cuello.', 'Esconde el nudo debajo de la vuelta.'], 'Hidden knot'],
-  infinito:['Infinito', 2.8, 1.5, 3, 2, ['Amarra las dos puntas entre sí para formar un aro.', 'Métete el aro, crúzalo en forma de 8 y pasa la segunda vuelta por la cabeza.', 'Deja el nudo atrás, escondido.'], 'Snood'],
-  manos:['Juego De Manos', 2.5, 3.2, 3, 1.4, ['Da una vuelta al cuello y deja las puntas al frente.', 'Mete la mano por la vuelta y jala un poco de la punta contraria hasta formar un aro pequeño.', 'Pasa la otra punta por ese aro y ajusta.'], 'Sleight of hand o magic trick'],
-  cascada:['Cascada', 1.8, 1.8, 2, 1.6, ['Da una vuelta al cuello con una punta más larga.', 'Toma la esquina de la punta larga y métela en la vuelta, del lado contrario.', 'Deja que la tela caiga en pliegues.'], 'Waterfall'],
-  pecho:['Pecho Cubierto', 2.8, 3.6, 1.5, .9, ['Cuélgate la bufanda con una punta corta, a un tercio del largo.', 'Cruza la corta en diagonal sobre el pecho.', 'Da una vuelta al cuello con la larga y crúzala al otro lado.', 'Cierra la chamarra o el saco encima.'], 'Chest warmer']
+  caida:['Caída Clásica', 0, 5, 1, 0, 'Drape'],
+  hombro:['Sobre El Hombro', .6, 4, 1, .4, 'Over the shoulder'],
+  vuelta:['Una Vuelta', 1.3, 2.8, 1, 1, 'Once around'],
+  pasada:['Vuelta Y Pasada', 1.6, 3, 1.5, 1.1, 'Once around and through'],
+  doble:['Doble Vuelta', 3, 1.8, 1, 2, 'Twice around'],
+  ascot:['Ascot', 1, 4.4, 1, .3, 'Overhand'],
+  parisino:['Parisino', 2, 4, 1, .8, 'Francés, europeo o Chelsea'],
+  inversa:['Caída Inversa', 2, 3.2, 1, 1.2, 'Reverse drape'],
+  metida:['Vuelta Metida', 2.3, 3, 1.5, 1.3, 'Reverse drape tuck'],
+  cruzada:['Vuelta Cruzada', 2.4, 3.6, 2, 1.2, 'Reverse drape cross'],
+  falso:['Nudo Falso', 1.8, 4.2, 2, .8, 'Fake knot, The Count o pull-through'],
+  trenzado:['Trenzado', 2.4, 3.6, 3, 1.4, 'Pretzel, braid o four-in-hand doble'],
+  corbata:['Nudo De Corbata', 2, 4.5, 2.5, .8, 'Four-in-hand'],
+  escondido:['Nudo Escondido', 2.6, 3, 2, 1.4, 'Hidden knot'],
+  infinito:['Infinito', 2.8, 1.5, 3, 2, 'Snood'],
+  manos:['Juego De Manos', 2.5, 3.2, 3, 1.4, 'Sleight of hand o magic trick'],
+  cascada:['Cascada', 1.8, 1.8, 2, 1.6, 'Waterfall'],
+  pecho:['Pecho Cubierto', 2.8, 3.6, 1.5, .9, 'Chest warmer']
 };
 const RAROS = new Set(['infinito','cascada']);                               // están en la guía, pero no van con su estilo: no se sugieren solos
 /* Elige el nudo por abrigo, formalidad, capa, cuello y ocasión; el ruido del día evita repetir siempre el mismo */
@@ -945,6 +945,90 @@ function knotWhy(k, picks){
   else if(dif <= 1) out.push('se hace en segundos');
   const s = out.length > 1 ? out.slice(0, -1).join(', ') + ' y ' + out.at(-1) : out[0]; return s[0].toUpperCase() + s.slice(1) + '.';
 }
+
+/* ---------- Guía visual de los nudos: cada paso se dibuja con cintas de tela sobre un maniquí ---------- */
+/* Una cinta sigue una curva y trae sombra, dobleces, orillas y flecos. Lo que se dibuja después queda encima. */
+const n1 = x => Math.round(x*10)/10, linea = P => P.map((q, i) => (i ? 'L' : 'M') + n1(q[0]) + ' ' + n1(q[1])).join('');
+function curva(P, n = 9){
+  const out = [], at = i => P[Math.max(0, Math.min(P.length - 1, i))];
+  for(let i = 0; i < P.length - 1; i++) for(let j = 0; j < n; j++){ const t = j/n, [a, b, c, d] = [at(i - 1), P[i], P[i + 1], at(i + 2)];
+    out.push([0, 1].map(k => .5*(2*b[k] + (c[k] - a[k])*t + (2*a[k] - 5*b[k] + 4*c[k] - d[k])*t*t + (3*b[k] - a[k] - 3*c[k] + d[k])*t*t*t))); }
+  out.push(P.at(-1)); return out;
+}
+/* o: e = letra de la punta (lleva flecos), b = tono de la punta B, c / f = doblez al inicio / al final, w2 = ancho final */
+function cinta(P, w = 26, o = {}){
+  const C = curva(P), N = C.length - 1, nor = C.map((_, i) => { const a = C[Math.max(0, i - 1)], b = C[Math.min(N, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy/l, dx/l]; });
+  const off = (k, a = 0, b = 1) => C.map((q, i) => { const W = w + ((o.w2 || w) - w)*i/N; return [q[0] + nor[i][0]*W*k, q[1] + nor[i][1]*W*k]; }).slice(Math.round(a*N), Math.round(b*N) + 1);
+  const z = o.z ? -1 : 1, L = off(-.5), R = off(.5), cap = (p, q, i, s) => { const h = w*.2*s; return `Q${n1((p[0] + q[0])/2 + nor[i][1]*h)} ${n1((p[1] + q[1])/2 - nor[i][0]*h)} ${n1(q[0])} ${n1(q[1])}`; };
+  const fin = o.f ? cap(L[N], R[N], N, 1) : 'L' + n1(R[N][0]) + ' ' + n1(R[N][1]), ini = o.c ? cap(R[0], L[0], 0, -1) : 'Z', d = linea(L) + fin + linea(R.slice().reverse()).slice(1).replace(/^/, 'L') + ini;
+  let s = `<g class="${o.b ? 'tb' : 'ta'}"><path class="so" d="${d}"/>`;
+  if(o.e){ let f = ''; const [tx, ty] = [nor[N][1], -nor[N][0]], W = o.w2 || w; for(let i = 0; i <= 8; i++){ const k = -.46 + i*.115, x = C[N][0] + nor[N][0]*W*k, y = C[N][1] + nor[N][1]*W*k, m = 8 + (i*5 % 3); f += `M${n1(x)} ${n1(y)}l${n1(tx*m + nor[N][0]*((i*7 % 3) - 1)*.7)} ${n1(ty*m + nor[N][1]*((i*7 % 3) - 1)*.7)}`; } s += `<path class="fl" d="${f}"/>`; }
+  s += `<path class="te" d="${d}"/><path class="os" d="${linea(off(.24*z))}${linea(off(.5*z).reverse()).replace('M', 'L')}Z"/><path class="lu" d="${linea(off(-.5*z))}${linea(off(-.33*z).reverse()).replace('M', 'L')}Z"/>`;
+  s += `<path class="do" d="${linea(off(-.17, .06, .8))}${linea(off(.05, .2, .97))}${linea(off(.3, 0, .62))}"/><path class="or" d="${linea(L)}${o.f ? fin : ''}${linea(R)}${o.c ? cap(R[0], L[0], 0, -1).replace('Q', `M${n1(R[0][0])} ${n1(R[0][1])}Q`) : ''}${o.e ? `M${n1(L[N][0])} ${n1(L[N][1])}L${n1(R[N][0])} ${n1(R[N][1])}` : ''}"/></g>`;
+  if(o.e && o.e !== '-') s += `<g class="pt ${o.e}"><circle cx="${n1(C[N - 3][0])}" cy="${n1(C[N - 3][1])}" r="8.5"/><text x="${n1(C[N - 3][0])}" y="${n1(C[N - 3][1] + 3.8)}">${o.e}</text></g>`;
+  return s;
+}
+/* Flecha en puntadas: el hilván de la marca indica por dónde pasa la tela. g = tramo que va por detrás */
+function flecha(P, g){
+  const C = curva(P), a = C.at(-3), b = C.at(-1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0])/l, (b[1] - a[1])/l], v = [-u[1], u[0]], q = (s, t) => `${n1(b[0] + u[0]*s + v[0]*t)} ${n1(b[1] + u[1]*s + v[1]*t)}`, d = linea(C.slice(0, -1));
+  return `<g class="fx${g ? ' at' : ''}"><path class="ha" d="${d}M${q(-7, -7)}L${q(3, 0)}L${q(-7, 7)}"/><path class="pu" d="${d}"/><path class="cb" d="M${q(-7, -7)}L${q(3, 0)}L${q(-7, 7)}"/></g>`;
+}
+const MANI = `<path class="to" d="M10 252C8 190 10 142 30 126C48 114 78 110 96 88H144C162 110 192 114 210 126C230 142 232 190 230 252Z"/><path class="co" d="M46 252C48 220 47 190 42 166M194 252C192 220 193 190 198 166"/><path class="pi" d="M99 34V84C102 102 138 102 141 84V34Z"/><path class="sp" d="M99 46C106 60 114 66 121 66C129 66 136 58 141 46V60C134 72 126 76 120 76C112 76 105 72 99 62Z"/><path class="cu" d="M95 84C100 110 140 110 145 84L150 90C146 120 94 120 90 90Z"/><path class="ri" d="M96 94l-4 6M102 100l-4 8M109 104l-2 9M116 106l-1 9M124 106l1 9M131 104l2 9M138 100l4 8M144 94l4 6"/><path class="pi" d="M86 -4C85 26 96 56 120 58C144 56 155 26 154 -4Z"/><path class="ca" d="M110 38C116 41 124 41 130 38"/>`;
+const ESPALDA = `<path class="to" d="M10 252C8 190 10 142 30 126C48 114 78 108 96 84H144C162 108 192 114 210 126C230 142 232 190 230 252Z"/><path class="co" d="M46 252C48 220 47 190 42 166M194 252C192 220 193 190 198 166M120 108V252"/><path class="pi" d="M99 34V86H141V34Z"/><path class="cu" d="M95 82C104 90 136 90 145 82L148 92C138 101 102 101 92 92Z"/><path class="pe" d="M84 -4C82 30 94 56 120 58C146 56 158 30 156 -4Z"/>`;
+const SACO = `<path class="sc" d="M8 252C6 188 8 140 28 124C46 112 72 106 86 92L98 112L92 160L116 252Z"/><path class="sc" d="M232 252C234 188 232 140 212 124C194 112 168 106 154 92L142 112L148 160L124 252Z"/><path class="sl" d="M86 92L72 118L82 128L74 136L116 252L92 160L98 112Z"/><path class="sl" d="M154 92L168 118L158 128L166 136L124 252L148 160L142 112Z"/>`;
+/* Tramos que se repiten */
+const Bk = cinta([[88,86],[92,73],[120,63],[148,73],[152,86]], 25), bA = y => cinta([[91,76],[82,98],[78,128],[77,y]], 27, {e:'A'}), bB = y => cinta([[149,76],[158,98],[162,128],[163,y]], 27, {e:'B', b:1}),
+  Ani = (o = {}) => cinta([[96,66],[87,81],[98,102],[120,111],[142,102],[153,81],[144,66]], 26, o), Iz = o => cinta([[90,76],[95,97],[108,114],[122,126]], 24, o), De = o => cinta([[150,76],[145,97],[132,114],[118,126]], 24, o),
+  aro = [[88,78],[72,104],[65,140],[69,164],[80,176]], aro2 = [[67,154],[72,170],[84,177],[96,164],[98,138],[93,104],[92,84]];
+const Colgada = [Bk, bA(228), bB(140)], Cruce = [Bk, bB(140), cinta([[88,78],[97,100],[122,111],[150,104],[182,106],[206,132],[210,168]], 26, {e:'A'})], Vuelta = [Bk, bB(170), Ani(), cinta([[89,74],[78,100],[74,130],[74,190]], 27, {e:'A'})];
+const P0 = (t = 'Cuélgate la bufanda con la punta A más larga que la B.') => ({t, s:Colgada}), PV = [
+  {t:'Cuélgate la bufanda con la punta A mucho más larga que la B.', s:Colgada, a:[[[50,204],[42,170],[58,140],[104,127],[150,112],[192,88]]]},
+  {t:'Pasa la punta A por delante del cuello, hacia el otro lado, y rodéalo por detrás.', s:Cruce, a:[[[212,130],[206,88],[176,56],[150,48]], [[92,48],[66,60],[52,92],[52,124]]]},
+  {t:'Saca la punta A por el lado donde empezó. Ya tienes una vuelta completa.', s:Vuelta}];
+const Doblada = {t:'Dobla la bufanda a la mitad, a lo largo, hasta juntar las dos puntas. Del otro lado queda un aro.', m:'', s:[cinta([[62,91],[106,88],[150,92],[208,86]], 27, {e:'B', b:1}), cinta([[74,90],[46,94],[26,118],[44,146],[96,148],[150,144],[208,150]], 27, {e:'A', z:1})], a:[[[60,190],[106,206],[156,204],[204,182]]]};
+const AroPuesto = [Bk, cinta(aro2, 16, {}), cinta(aro, 16), cinta([[152,78],[166,104],[172,134],[174,196]], 22, {e:'B', b:1}), cinta([[151,74],[149,104],[146,134],[145,212]], 22, {e:'A'})];
+const GUIA = {
+  caida:[{t:'Cuélgate la bufanda del cuello, por encima de la ropa.', s:Colgada, a:[[[52,150],[48,120],[52,92]], [[190,110],[194,140],[190,172]]]}, {t:'Jala hasta que las dos puntas queden parejas y plánchala con la mano.', s:[Bk, bA(196), bB(196)]}, {t:'Si llevas saco, mete cada lado por dentro de la solapa.', s:[Bk, cinta([[91,76],[94,104],[102,142],[108,222]], 25, {e:'-'}), cinta([[149,76],[146,104],[138,142],[133,222]], 25, {e:'-', b:1}), SACO]}],
+  hombro:[{...P0(), a:[[[50,204],[42,170],[58,140],[104,127],[150,110],[190,78]]]}, {t:'Lleva la punta A por delante del cuello hasta el hombro contrario.', s:Cruce, a:[[[214,136],[212,96],[190,70],[168,60]]]}, {t:'Échala hacia atrás, por encima del hombro, y acomoda la tela para que cubra el cuello.', s:[Bk, bB(178), Ani()]}],
+  vuelta:[...PV.slice(0, 2), {t:'Saca la punta A por el lado donde empezó, empareja las puntas y afloja la vuelta con los dedos.', s:Vuelta}],
+  pasada:[...PV.slice(0, 2), {...PV[2], t:'Saca la punta A por el lado donde empezó. Llévala al centro, por debajo de la vuelta.', a:[[[96,184],[118,164],[124,138],[122,84]]]}, {t:'Súbela entre la vuelta y tu cuello, y déjala caer por encima.', s:[Bk, bB(176), Ani(), cinta([[118,92],[122,112],[120,140],[118,206]], 27, {e:'A', c:1})]}],
+  doble:[{t:'Cuélgate la bufanda con la punta B muy corta y la A muy larga.', s:[Bk, bA(238), bB(146)], a:[[[50,204],[42,170],[58,140],[104,127],[150,112],[192,88]]]}, PV[1], {t:'Saca la punta A y da otra vuelta igual, un poco más floja que la primera.', s:[Bk, bB(150), Ani(), cinta([[89,74],[78,100],[74,130],[74,200]], 27, {e:'A'})], a:[[[92,190],[116,176],[160,172],[192,144],[190,96]]]}, {t:'Deja las dos puntas cortas al frente, o escóndelas dentro de las vueltas.', s:[Bk, cinta([[156,104],[156,124],[154,164]], 25, {e:'B', b:1}), cinta([[84,104],[84,124],[86,160]], 25, {e:'A'}), cinta([[90,72],[78,90],[90,119],[120,132],[150,119],[162,90],[150,72]], 26), Ani()]}],
+  ascot:[{...P0('Cuélgate la bufanda con la punta A un poco más larga que la B.'), a:[[[90,190],[112,168],[140,156],[182,158]]]}, {t:'Cruza la punta A por encima de la B.', s:[Bk, cinta([[150,76],[144,104],[118,132],[90,170]], 25, {e:'B', b:1}), cinta([[90,76],[96,104],[124,132],[164,184]], 25, {e:'A'})], a:[[[176,170],[172,136],[146,122],[126,112],[120,84]]]}, {t:'Pásala por debajo de la B y súbela por el hueco del cuello.', s:[Bk, cinta([[120,134],[120,108],[122,84],[140,52],[168,36]], 25, {e:'A'}), De({b:1}), cinta([[122,122],[110,138],[100,160],[98,192]], 25, {e:'B', b:1}), Iz({f:1})], a:[[[184,60],[190,104],[170,146],[134,168]]]}, {t:'Déjala caer plana sobre la B y sube el nudo hacia el cuello.', s:[Bk, cinta([[114,122],[98,144],[92,170],[91,200]], 26, {e:'B', b:1}), De(), Iz(), cinta([[120,104],[123,122],[124,150],[125,216]], 32, {e:'A', c:1})]}],
+  parisino:[Doblada, {t:'Pásatela por detrás del cuello: el aro queda de un lado y las dos puntas del otro.', s:AroPuesto, a:[[[166,170],[140,176],[112,166],[84,146]]]}, {t:'Mete las dos puntas juntas por el aro.', s:[Bk, cinta(aro2, 16), cinta([[152,78],[150,110],[116,136],[70,142],[36,160]], 20, {e:'B', b:1}), cinta([[148,76],[140,108],[108,124],[70,126],[30,130]], 20, {e:'A'}), cinta(aro, 16)], a:[[[44,186],[70,206],[104,210]]]}, {t:'Jala las puntas hacia abajo y sube el aro hasta el cuello, sin apretar de más.', s:[Bk, cinta([[124,122],[134,144],[137,170],[138,200]], 24, {e:'B', b:1}), cinta([[118,122],[111,144],[108,170],[107,208]], 24, {e:'A'}), De(), cinta([[90,76],[94,98],[108,116],[126,128],[142,124]], 25, {f:1})]}],
+  inversa:[{t:'Pon el centro de la bufanda al frente, sobre la garganta, con una punta en cada mano.', s:[cinta([[134,107],[120,109],[82,102],[50,116],[30,150],[26,190]], 26, {e:'A', z:1}), cinta([[120,109],[158,102],[190,116],[210,150],[214,190]], 26, {e:'B', b:1})], a:[[[40,104],[46,72],[74,54]], [[200,104],[194,72],[166,54]]]}, {t:'Pasa cada punta hacia atrás, por encima de su hombro.', s:[Ani({c:1, f:1})]}, {t:'Déjalas caer parejas por la espalda. Aquí te ves de atrás.', m:'e', s:[cinta([[94,74],[86,96],[84,130],[84,206]], 27, {e:'A'}), cinta([[146,74],[154,96],[156,130],[156,206]], 27, {e:'B', b:1})]}],
+  metida:[...PV, {t:'Sube las dos puntas y mételas por dentro de la vuelta, de arriba hacia abajo.', s:[Bk, bB(170), Ani(), cinta([[89,74],[78,100],[74,130],[74,190]], 27, {e:'A'})], a:[[[62,176],[42,130],[60,84],[106,86],[108,128]], [[178,160],[198,126],[180,84],[134,86],[132,128]]]}, {t:'Sácalas por abajo, al centro, y esponja la vuelta para que tape el cuello.', s:[Bk, cinta([[136,104],[136,130],[138,178]], 25, {e:'B', b:1}), cinta([[106,104],[106,130],[104,184]], 25, {e:'A'}), cinta([[96,64],[84,83],[95,106],[120,116],[145,106],[156,83],[144,64]], 32), cinta([[88,72],[92,90],[102,106]], 22, {f:1}), cinta([[152,72],[148,90],[138,106]], 22, {f:1})]}],
+  cruzada:[...PV.slice(0, 2), {...PV[2], t:'Saca la punta A por el lado donde empezó y crúzala por encima de la B.', a:[[[92,200],[118,190],[152,188],[194,198]]]}, {t:'Rodea la B por detrás y sube la punta A por el hueco del cuello.', s:[Bk, cinta([[152,78],[150,110],[124,140],[96,184]], 25, {e:'B', b:1}), Ani(), cinta([[89,74],[90,108],[118,140],[160,194]], 25, {e:'A'})], a:[[[176,186],[180,152],[150,134],[126,122],[122,82]]]}, {t:'Déjala caer al frente, sobre la vuelta, y acomoda el cruce.', s:[Bk, cinta([[126,120],[110,142],[100,166],[96,196]], 26, {e:'B', b:1}), Ani(), cinta([[88,76],[92,102],[108,124],[126,132]], 24, {f:1}), cinta([[120,92],[126,114],[128,144],[130,212]], 30, {e:'A', c:1})]}],
+  falso:[{...P0('Cuélgate la bufanda con la punta A el doble de larga que la B.'), a:[[[52,120],[40,150],[54,178],[88,170],[92,142]]]}, {t:'Haz un nudo sencillo y flojo en el lado A, a la altura del pecho.', s:[Bk, bB(140), cinta([[58,152],[68,170],[82,168]], 14), cinta([[91,76],[82,98],[76,124],[72,150],[76,172],[90,178],[102,164],[98,144],[84,138]], 14), cinta([[98,146],[84,136],[66,138],[56,150],[60,162]], 14), cinta([[80,164],[86,176],[84,196],[82,232]], 18, {w2:24, e:'A'})], a:[[[182,146],[170,176],[136,182],[108,166]]]}, {t:'Pasa la punta B por el centro de ese nudo.', s:[Bk, cinta([[58,152],[68,170],[82,168]], 14), cinta([[91,76],[82,98],[76,124],[72,150],[76,172],[90,178],[102,164],[98,144],[84,138]], 14), cinta([[149,76],[152,104],[134,130],[104,142],[88,158],[50,190]], 22, {e:'B', b:1, w2:18}), cinta([[98,146],[84,136],[66,138],[56,150],[60,162]], 14), cinta([[88,172],[96,192],[98,234]], 18, {w2:24, e:'A'})], a:[[[128,186],[136,158],[132,132]]]}, {t:'Aprieta el nudo y súbelo hacia el cuello.', s:[Bk, cinta([[124,126],[136,144],[139,164],[140,178]], 25, {e:'B', b:1}), cinta([[116,126],[108,146],[105,176],[104,214]], 26, {e:'A'}), Iz(), De(), cinta([[136,104],[116,112],[101,128],[104,142]], 17, {c:1, f:1}), cinta([[98,116],[116,122],[132,132],[140,142]], 24, {c:1, f:1})]}],
+  trenzado:[Doblada, {t:'Pásatela por detrás del cuello: el aro queda de un lado y las dos puntas del otro.', s:AroPuesto, a:[[[140,182],[118,180],[100,164],[82,142]]]}, {t:'Mete solo la punta A por el aro, de arriba hacia abajo.', s:[Bk, cinta(aro2, 16), cinta([[152,78],[168,104],[174,134],[176,190]], 22, {e:'B', b:1}), cinta([[148,76],[142,106],[112,122],[78,142],[44,178]], 21, {e:'A'}), cinta(aro, 16)], a:[[[60,196],[86,208],[112,196],[116,166]]]}, {t:'Gira el aro media vuelta, para que forme un 8.', s:[Bk, cinta([[92,84],[94,108],[82,132],[66,146],[64,162],[80,172],[94,160]], 15), cinta([[148,76],[142,102],[116,112],[84,116],[46,132]], 19, {e:'A'}), cinta([[88,78],[70,100],[72,122],[86,138],[96,150],[92,166],[80,172]], 15), cinta([[152,78],[168,104],[174,134],[176,190]], 22, {e:'B', b:1})], a:[[[164,196],[136,196],[108,180],[82,156]]]}, {t:'Mete la punta B por la parte de abajo del 8, en sentido contrario.', s:[Bk, cinta([[92,84],[94,108],[82,132],[66,146],[64,162],[80,172],[94,160]], 15), cinta([[148,76],[142,102],[116,112],[84,116],[46,132]], 19, {e:'A'}), cinta([[152,78],[158,110],[134,140],[104,156],[80,156],[42,186]], 19, {e:'B', b:1}), cinta([[88,78],[70,100],[72,122],[86,138],[96,150],[92,166],[80,172]], 15)], a:[[[56,206],[86,222],[122,216]]]}, {t:'Jala las dos puntas parejo y acomoda el tejido al centro.', s:[Bk, cinta([[112,128],[102,148],[96,170],[92,200]], 24, {e:'A'}), cinta([[128,128],[138,148],[144,170],[148,196]], 24, {e:'B', b:1}), Iz(), De(), cinta([[98,106],[118,116],[134,132],[138,148]], 20, {c:1, f:1}), cinta([[142,106],[122,116],[106,132],[102,148]], 20, {c:1, f:1}), cinta([[106,118],[120,120],[134,132]], 16, {c:1, f:1})]}],
+  corbata:[{...P0('Cuélgate la bufanda con la punta A unos 30 cm más larga que la B.'), a:[[[92,190],[112,166],[142,154],[184,156]]]}, {t:'Cruza la punta A por encima de la B.', s:[Bk, cinta([[150,76],[144,104],[122,130],[110,176]], 25, {e:'B', b:1}), cinta([[90,76],[96,104],[126,126],[166,136],[198,162]], 25, {e:'A'})], a:[[[190,184],[158,196],[112,194],[66,176]]]}, {t:'Pásala por detrás de la B, hacia el lado donde empezó.', s:[Bk, cinta([[140,130],[108,148],[72,148],[42,170]], 25, {e:'A'}), cinta([[150,76],[144,104],[124,130],[118,196]], 25, {e:'B', b:1}), cinta([[90,76],[96,104],[122,122],[142,130]], 25, {f:1})], a:[[[52,134],[84,128],[128,146],[166,142]]]}, {t:'Crúzala otra vez por delante y súbela por el hueco del cuello.', s:[Bk, cinta([[124,122],[122,92],[134,58],[166,38]], 25, {e:'A'}), cinta([[150,76],[144,104],[124,130],[118,196]], 25, {e:'B', b:1}), Iz(), cinta([[98,132],[120,138],[144,130]], 24, {c:1, f:1})], a:[[[182,62],[186,96],[152,110],[126,118],[124,164]]]}, {t:'Bájala por dentro de la vuelta del frente y ajusta, como una corbata.', s:[Bk, cinta([[118,128],[102,148],[96,174],[94,200]], 25, {e:'B', b:1}), cinta([[122,130],[126,150],[127,176],[128,224]], 31, {e:'A'}), Iz(), De(), cinta([[100,122],[120,130],[142,121]], 27, {c:1, f:1})]}],
+  escondido:[...PV, {t:'Cruza las puntas y haz un nudo sencillo, cerca del cuello.', s:[Bk, Ani(), cinta([[152,78],[150,110],[126,142],[92,190]], 24, {e:'B', b:1}), cinta([[89,74],[88,110],[112,142],[150,192]], 24, {e:'A'}), cinta([[136,132],[120,136],[108,148]], 18, {c:1, f:1, b:1})], a:[[[62,140],[80,112],[112,92]], [[178,140],[160,112],[128,92]]]}, {t:'Jala la vuelta hacia abajo para que tape el nudo. Solo se asoman las puntas.', s:[Bk, cinta([[130,118],[138,140],[142,180]], 24, {e:'B', b:1}), cinta([[110,118],[102,140],[98,186]], 24, {e:'A'}), cinta([[96,63],[83,84],[94,109],[120,120],[146,109],[157,84],[144,63]], 34)]}],
+  infinito:[{t:'Amarra las dos puntas entre sí para formar un aro grande.', m:'', s:[cinta([[120,186],[56,180],[28,130],[56,78],[106,66],[134,66]], 26), cinta([[106,66],[134,66],[184,78],[212,130],[184,180],[120,186]], 26), cinta([[122,184],[104,200],[86,208]], 18, {e:'A'}), cinta([[118,184],[136,200],[154,208]], 18, {e:'B', b:1}), cinta([[108,180],[120,190],[134,182]], 20, {c:1, f:1})]}, {t:'Mete la cabeza por el aro, con el nudo hacia atrás.', s:[Bk, cinta([[89,76],[74,110],[74,160],[94,204],[120,214],[146,204],[166,160],[166,110],[151,76]], 26)], a:[[[62,196],[52,214],[80,234],[120,240],[162,232],[190,206]]]}, {t:'Tuerce la parte de abajo para formar un 8.', s:[Bk, cinta([[151,76],[152,106],[124,136],[86,166],[88,204],[110,216],[130,216]], 24), cinta([[110,216],[130,216],[152,204],[154,166],[116,136],[88,106],[89,76]], 24)], a:[[[186,200],[212,150],[204,76],[170,22]]]}, {t:'Pasa el aro de abajo por la cabeza y acomoda las dos vueltas.', s:[Bk, cinta([[90,72],[76,92],[88,121],[120,135],[152,121],[164,92],[150,72]], 29), Ani()]}],
+  manos:[...PV, {t:'Mete la mano en la vuelta, toma el lado B y saca un aro pequeño por encima.', s:[Bk, bB(156), cinta([[89,74],[78,100],[74,130],[74,190]], 27, {e:'A'}), Ani(), cinta([[116,94],[104,118],[106,142],[120,150]], 15, {b:1, c:1}), cinta([[126,94],[138,118],[134,142],[118,150]], 15, {b:1, c:1})], a:[[[94,196],[122,186],[140,160],[118,128],[86,122]]]}, {t:'Pasa la punta A por ese aro.', s:[Bk, bB(168), Ani(), cinta([[126,94],[138,118],[134,142],[118,150]], 15, {b:1, c:1}), cinta([[89,74],[78,104],[92,126],[124,130],[160,134],[196,158]], 23, {e:'A'}), cinta([[116,94],[104,118],[106,142],[120,150]], 15, {b:1, c:1})], a:[[[190,186],[166,204],[132,206]]]}, {t:'Jala las dos puntas y cierra el aro contra el cuello.', s:[Bk, cinta([[132,118],[140,144],[144,190]], 25, {e:'B', b:1}), cinta([[114,122],[106,148],[102,200]], 25, {e:'A'}), Ani(), cinta([[122,90],[116,108],[120,132]], 27, {c:1, f:1}), cinta([[98,122],[118,132],[142,120]], 19, {c:1, f:1})]}],
+  cascada:[...PV, {t:'Abre la tela de la punta A, toma su esquina y llévala al lado contrario.', s:[Bk, bB(170), Ani(), cinta([[89,74],[82,104],[92,140],[104,190]], 27, {e:'A', w2:58})], a:[[[136,196],[168,174],[178,140],[160,104]]]}, {t:'Métela en la vuelta y deja que la tela caiga en pliegues.', s:[Bk, bB(192), cinta([[86,84],[88,142],[118,182],[146,142],[152,88]], 28), cinta([[88,82],[93,128],[119,158],[144,128],[150,86]], 28), cinta([[90,80],[98,116],[120,134],[142,114],[150,82]], 28), Ani()]}],
+  pecho:[{t:'Cuélgate la bufanda con la punta B corta, más o menos a un tercio del largo.', s:Colgada, a:[[[166,168],[148,182],[122,182],[96,172]]]}, {t:'Cruza la B en diagonal, bien plana sobre el pecho.', s:[Bk, cinta([[150,76],[144,106],[118,142],[92,186]], 34, {e:'B', b:1}), cinta([[91,76],[78,98],[66,128],[62,228]], 27, {e:'A'})], a:[[[48,196],[34,150],[56,124],[112,134],[172,116]]]}, {t:'Pasa la A por delante del cuello y rodéalo por detrás.', s:[Bk, cinta([[150,76],[144,106],[118,142],[92,186]], 34, {e:'B', b:1}), Cruce[2]], a:[[[212,130],[206,88],[176,56],[150,48]], [[92,48],[66,60],[52,92],[52,124]]]}, {t:'Sácala por el lado donde empezó y crúzala en diagonal sobre la B.', s:[Bk, cinta([[150,76],[144,106],[118,142],[92,186]], 34, {e:'B', b:1}), Ani(), cinta([[90,76],[96,108],[122,146],[150,206]], 36, {e:'A'})]}, {t:'Cierra la chamarra o el saco encima: la tela cubre todo el pecho.', s:[Bk, cinta([[150,76],[144,106],[118,142],[92,186]], 34, {b:1}), cinta([[90,76],[96,108],[122,146],[150,206]], 36), SACO, Ani()]}]
+};
+const tinte = sc => HEX[sc ? tagOf(sc).c : 'brown'] || HEX.gray;
+const pasoSvg = (p, sc, o = {}) => `<svg class="knot${o.mini ? ' fin' : ''}" viewBox="${o.mini ? '14 34 212 152' : '0 0 240 250'}" style="--k:${tinte(sc)}" aria-hidden="true">${p.s[0] === Bk ? Bk : ''}${p.m === '' ? '' : p.m === 'e' ? ESPALDA : MANI}${p.s.slice(p.s[0] === Bk ? 1 : 0).join('')}${o.mini ? '' : (p.a || []).map(a => flecha(a)).join('')}</svg>`;
+/* El nudo ya terminado, para miniaturas */
+const final = k => k === 'inversa' ? GUIA.inversa[1] : k === 'caida' ? GUIA.caida[1] : k === 'pecho' ? GUIA.pecho[3] : GUIA[k].at(-1);
+const knotSvg = (k, sc) => pasoSvg(final(k), sc, {mini:true});
+
+/* Reproductor: un paso a la vez, con botones grandes, deslizar o flechas del teclado */
+let PASO = null, wake = null;
+function openGuide(k, scarfId, volver){
+  const sc = item(scarfId); if(!GUIA[k] || !sc) return;
+  PASO = {k, sc, i:0};
+  openSheet(`<div class="guide"><div class="kicker" id="gN"></div><h3>${NUDOS[k][0]}</h3><div class="g-bar" aria-hidden="true">${GUIA[k].map(() => '<i></i>').join('')}</div><div class="g-pic" id="gPic"></div><p class="g-txt" id="gTxt" aria-live="polite"></p>
+    <div class="g-nav"><button class="btn" data-act="g-step" data-n="-1">Anterior</button><button class="btn primary" data-act="g-step" data-n="1"></button></div><p class="g-note">Los dibujos están como te ves en el espejo.${volver ? ` <button class="lnk" data-act="knot" data-id="${k}" ${volver === 'libre' ? `data-scarf="${esc(scarfId)}"` : ''}>Ver Otros Nudos</button>` : ''}</p></div>`, 'Guía paso a paso: ' + NUDOS[k][0]);
+  paintStep(); navigator.wakeLock?.request('screen').then(w => { if($('#gPic')) wake = w; else w.release(); }).catch(() => {});   // la pantalla no se apaga mientras te la pones
+}
+function paintStep(){
+  const {k, sc, i} = PASO, G = GUIA[k], p = G[i], fin = i === G.length - 1;
+  $('#gN').textContent = `Paso ${i + 1} De ${G.length}`; $('#gTxt').textContent = p.t; $('#gPic').innerHTML = pasoSvg(p, sc);
+  $$('.g-bar i').forEach((x, j) => x.classList.toggle('on', j <= i));
+  const [a, b] = $$('.g-nav button'); a.disabled = !i; b.textContent = fin ? 'Listo' : 'Siguiente';
+}
+function goStep(n){ if(!$('#gPic')) return; const i = PASO.i + n; if(i >= GUIA[PASO.k].length) return closeDialog($('#sheet')); if(i < 0) return; PASO.i = i; paintStep(); }
 
 /* ---------- Google Calendar (solo lectura): qué tipo de día es. Se guardan 3 semanas, así no hay que actualizarlo a diario ---------- */
 const GCLIENT = '1012846261103-ag4a538g2ahnkrjh0u198lp4ee3tg3np.apps.googleusercontent.com';
@@ -1162,7 +1246,7 @@ function renderSide(){
   const p = buildPicks(S.draft), n = Object.keys(p).length, auto = canSuggest(), changed = hasEvent() && S.draftManual === dayKey();
   $('#why').innerHTML = auto ? `${esc(whyText())}${changed ? ' <button class="link" data-act="reset">Volver a la sugerencia</button>' : ''}` : n ? esc(whyText()) : 'Hoy no tienes clases ni planes con horario. Elige tus prendas y aquí verás el outfit completo.';
   const kn = knotOf(S.draft); $('#knot').hidden = !kn;
-  $('#knot').innerHTML = kn ? `${knotSvg(kn, item(p.bufanda))}<span class="meta"><span class="brand">Nudo De Bufanda</span><b>${NUDOS[kn][0]}</b><span class="kw">${knotWhy(kn, S.draft)}</span></span><svg class="go" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg>` : '';
+  $('#knot').innerHTML = kn ? `<button class="kn-main" data-act="knot">${knotSvg(kn, item(p.bufanda))}<span class="meta"><span class="brand">Nudo De Bufanda</span><b>${NUDOS[kn][0]}</b><span class="kw">${knotWhy(kn, S.draft)}</span><span class="chg">Cambiar</span></span></button><button class="btn kn-go" data-act="guide" data-id="${kn}" data-scarf="${esc(p.bufanda)}" aria-label="Paso a paso: ${NUDOS[kn][0]}">Paso A Paso</button>` : '';
   $('#actions').innerHTML = `${auto ? '<button class="btn" data-act="another">Otra Opción</button>' : `<button class="btn" data-act="clear" ${n ? '' : 'disabled'}>Limpiar</button>`}<button class="btn primary" data-act="save" ${n ? '' : 'disabled'}>Guardar Outfit</button>`;
 }
 function renderStrip(){
@@ -1242,13 +1326,13 @@ function openItem(id){
     <button class="btn primary" data-act="pin" data-id="${esc(id)}">Armar Con Esta Prenda</button>${tagOf(it).k === 'scarf' ? `<button class="btn" data-act="knot" data-scarf="${esc(id)}">Ver Nudos</button>` : ''}<button class="btn danger" data-act="del-item" data-id="${esc(id)}">Eliminar Prenda</button>`, it.name);
 }
 /* Guía de nudos: desde Armar se puede cambiar el del outfit; desde la bufanda solo se consulta */
-const pasos = k => `<ol class="steps">${NUDOS[k][5].map(t => `<li>${t}</li>`).join('')}</ol>`;
 function openKnot(k, scarfId){
   const libre = !!scarfId, sc = item(scarfId || buildPicks(S.draft).bufanda), act = libre ? '' : knotOf(S.draft); if(!sc) return; k = NUDOS[k] ? k : act || 'parisino';
-  const orden = libre ? Object.keys(NUDOS) : [...rankKnots(S.draft), ...RAROS], [n, abr, , dif, , , alias] = NUDOS[k];
-  openSheet(`<div class="knot-view">${knotSvg(k, sc)}</div><h3>${n}</h3><p class="muted">También: ${alias}</p>${libre ? '' : `<p class="knot-why">${knotWhy(k, S.draft)}</p>`}
-    <dl class="rows knot-data"><div><dt>Abrigo</dt><dd>${abr >= 2.3 ? 'Mucho' : abr >= 1.5 ? 'Medio' : abr >= .9 ? 'Ligero' : 'Casi Nada'}</dd></div><div><dt>Dificultad</dt><dd>${dif >= 2.5 ? 'Difícil' : dif > 1.5 ? 'Media' : 'Fácil'}</dd></div></dl>${pasos(k)}
-    ${libre ? '' : `<button class="btn primary" data-act="use-knot" data-id="${k}" ${k === act ? 'disabled' : ''}>${k === act ? 'Es El De Este Outfit' : 'Usar Este Nudo'}</button>`}
+  const orden = libre ? Object.keys(NUDOS) : [...rankKnots(S.draft), ...RAROS], [n, abr, , dif, , alias] = NUDOS[k];
+  openSheet(`<div class="knot-view">${knotSvg(k, sc)}</div><h3>${n}</h3><p class="muted">${k === act ? 'El de este outfit. ' : ''}También: ${alias}</p>${libre ? '' : `<p class="knot-why">${knotWhy(k, S.draft)}</p>`}
+    <dl class="rows knot-data"><div><dt>Abrigo</dt><dd>${abr >= 2.3 ? 'Mucho' : abr >= 1.5 ? 'Medio' : abr >= .9 ? 'Ligero' : 'Casi Nada'}</dd></div><div><dt>Dificultad</dt><dd>${dif >= 2.5 ? 'Difícil' : dif > 1.5 ? 'Media' : 'Fácil'}</dd></div></dl>
+    <button class="btn ${k === act || libre ? 'primary' : ''}" data-act="guide" data-id="${k}" data-scarf="${esc(sc.id)}" data-volver="${libre ? 'libre' : 'si'}">Ver Paso A Paso</button>
+    ${libre || k === act ? '' : `<button class="btn primary" data-act="use-knot" data-id="${k}">Usar Este Nudo</button>`}
     <p class="kicker sub">${libre ? 'Todos Los Nudos' : 'Del Que Mejor Va Al Que Menos'}</p><div class="knots">${orden.map(x => `<button data-act="knot" data-id="${x}" ${libre ? `data-scarf="${esc(scarfId)}"` : ''} aria-pressed="${x === k}">${knotSvg(x, sc)}<span>${NUDOS[x][0]}</span></button>`).join('')}</div>`, 'Nudo de bufanda: ' + n);
 }
 function openOutfit(id){
@@ -1258,7 +1342,7 @@ function openOutfit(id){
   $('#lookBody').innerHTML = `<header class="look-top"><h2>Look</h2><button class="x" data-act="close" aria-label="Cerrar">${X_ICON}</button></header>
     <div class="stage" role="img" aria-label="${esc(ks.map(c => item(P[c.id]).name).join(', '))}">${stageHTML(o.picks)}</div>
     <div class="info"><div class="look-card"><h3>${esc(o.name)}</h3><dl class="rows"><div><dt>Fecha</dt><dd>${shortDate(o.created)}</dd></div><div><dt>Prendas</dt><dd>${ks.length}</dd></div></dl>${o.note ? `<div class="look-note"><p class="muted">Notas</p><p class="txt">${esc(o.note)}</p></div>` : ''}</div>
-    <p class="kicker sub">Prendas Del Look</p><ul class="sum">${ks.map(c => { const it = item(P[c.id]); return `<li><span class="ph${isPhoto(it) ? ' foto' : ''}">${imgTag(it)}</span><span class="meta"><span class="brand">${esc(it.brand || c.label)}${it.brand && c.id === 'bajo' ? ' · Debajo' : ''}</span><span class="name">${esc(it.name)}</span></span></li>`; }).join('')}</ul>${kn ? `<p class="kicker">Nudo De Bufanda</p><div class="look-knot">${knotSvg(kn, item(P.bufanda))}<b>${NUDOS[kn][0]}</b>${pasos(kn)}</div>` : ''}</div>
+    <p class="kicker sub">Prendas Del Look</p><ul class="sum">${ks.map(c => { const it = item(P[c.id]); return `<li><span class="ph${isPhoto(it) ? ' foto' : ''}">${imgTag(it)}</span><span class="meta"><span class="brand">${esc(it.brand || c.label)}${it.brand && c.id === 'bajo' ? ' · Debajo' : ''}</span><span class="name">${esc(it.name)}</span></span></li>`; }).join('')}</ul>${kn ? `<p class="kicker">Nudo De Bufanda</p><div class="look-knot">${knotSvg(kn, item(P.bufanda))}<b>${NUDOS[kn][0]}</b><button class="btn" data-act="guide" data-id="${kn}" data-scarf="${esc(P.bufanda)}">Ver Paso A Paso</button></div>` : ''}</div>
     <div class="acts"><button class="btn primary" data-act="wear" data-id="${esc(id)}">Usar Hoy</button><button class="btn danger" data-act="del-outfit" data-id="${esc(id)}">Eliminar Outfit</button></div>`;
   const d = $('#look'); d.setAttribute('aria-label', 'Look: ' + o.name); openDialog(d); $('#lookBody').scrollTop = 0;
 }
@@ -1422,6 +1506,8 @@ async function onUser(u){
 }
 const ACT = {
   knot: el => { openKnot(el.dataset.id, el.dataset.scarf); if(!el.isConnected) $('#sheet .x').focus({preventScroll:true}); },
+  guide: el => openGuide(el.dataset.id, el.dataset.scarf, el.dataset.volver),
+  'g-step': el => goStep(+el.dataset.n),
   'use-knot': el => { setDraft({...S.draft, nudo:el.dataset.id}, true); renderSide(); closeAll(); toast('Nudo cambiado'); },
   add: openAdd, account: openAccount, login, install: installApp, cal: () => { closeAll(); syncCalendar(); },
   close: el => closeDialog(el.closest('dialog')), toast: () => { hideToast(); toast.fn && toast.fn(); },
@@ -1447,6 +1533,12 @@ function setTab(name, o = {}){
   if(name === 'closet') renderCloset(); else if(name === 'build') renderBuild(o); else renderOutfits();
   window.scrollTo(0, name === 'build' ? 0 : scrolls[name] || 0);
 }
+/* Guía de nudos: deslizar, flechas y pantalla encendida */
+{ let x0 = null, y0 = 0; const d = $('#sheet');
+  d.addEventListener('touchstart', e => { x0 = e.target.closest('#gPic') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, {passive:true});
+  d.addEventListener('touchend', e => { if(x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0; x0 = null; if(Math.abs(dx) > 40 && Math.abs(dx) > 1.5*Math.abs(t.clientY - y0) && !(dx < 0 && PASO.i === GUIA[PASO.k].length - 1)) goStep(dx < 0 ? 1 : -1); });
+  d.addEventListener('keydown', e => { if(!$('#gPic')) return; if(e.key === 'ArrowRight' && PASO.i < GUIA[PASO.k].length - 1) goStep(1); else if(e.key === 'ArrowLeft') goStep(-1); });
+  d.addEventListener('close', () => { wake?.release(); wake = null; }); }
 window.addEventListener('popstate', e => {
   if(!('CloseWatcher' in window) && ($('#sheet').open || $('#look').open)) return closeAll();
   setTab(e.state && e.state.tab || 'closet', {pop:true});

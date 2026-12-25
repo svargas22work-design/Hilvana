@@ -416,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v43';
+const APP_V = 'v44';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -1090,25 +1090,26 @@ async function getToken(){
     }).requestAccessToken({prompt: calConnected() ? '' : 'consent'});
   });
 }
-const calKind = n => /famil/i.test(n) ? 'fam' : /escolar|cronograma/i.test(n) ? 'uni' : '';
+/* fam y ev = eventos a los que se va; uni = clases; off = días sin clases; '' = no es un evento (tareas, compras, pagos) */
+const calKind = n => /famil/i.test(n) ? 'fam' : /escolar|cronograma/i.test(n) ? 'uni' : /acad[eé]mico/i.test(n) ? 'off' : /tarea|compra|finanza|cumple|festivo/i.test(n) ? '' : 'ev';
 /* Ordena los eventos por día: las clases cuentan como "Universidad" y lo Familiar muestra su nombre y hora */
 function calByDay(evs, from, n){
   const days = {}, add = (d, x) => (days[d] ||= []).push(x), off = new Set();
   evs.forEach(e => {
     if(e.start){
       const s = new Date(e.start), sh = s.getHours() + s.getMinutes()/60, dur = e.end ? (new Date(e.end) - s)/36e5 : 1;
-      add(dayKey(s), e.k === 'uni' ? {k:'uni'} : {k:'fam', title:e.title.slice(0, 60) || 'Evento Familiar', time:s.toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}), sh, eh:Math.min(24, sh + Math.max(dur, .5))});
+      if(e.k !== 'off') add(dayKey(s), e.k === 'uni' ? {k:'uni'} : {k:'fam', cal:e.cal, loc:e.loc, title:e.title.slice(0, 60) || 'Evento', time:s.toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}), sh, eh:Math.min(24, sh + Math.max(dur, .5))});
     } else if(e.day){
       for(let d = new Date(e.day + 'T12:00'), k = 0; k < 40 && dayKey(d) < (e.dayEnd || dayKey(new Date(d.getTime() + 864e5))); d = new Date(d.getTime() + 864e5), k++){
-        if(e.k === 'fam') add(dayKey(d), {k:'fam', title:e.title.slice(0, 60) || 'Evento Familiar'});
-        else if(/suspen|vacac|asueto|sin clases|no hay clases|inh[aá]bil|festivo/i.test(e.title)) off.add(dayKey(d));
+        if(e.k === 'fam') add(dayKey(d), {k:'fam', cal:e.cal, loc:e.loc, title:e.title.slice(0, 60) || 'Evento'});
+        else if(e.k !== 'ev' && /suspen|vacac|asueto|sin clases|no hay clases|inh[aá]bil|festivo/i.test(e.title)) off.add(dayKey(d));
       }
     }
   });
   const out = {};
   for(let i = 0; i < n; i++){
     const d = dayKey(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i)), x = days[d]; if(!x) continue;
-    const fam = x.filter(i => i.k === 'fam').sort((a, b) => (a.sh ?? -1) - (b.sh ?? -1)).slice(0, 3);
+    const fam = x.filter(i => i.k === 'fam').sort((a, b) => (a.sh ?? -1) - (b.sh ?? -1)).slice(0, 6);
     out[d] = [...(x.some(i => i.k === 'uni') && !off.has(d) ? [{k:'uni'}] : []), ...fam];
   }
   return out;
@@ -1127,11 +1128,12 @@ async function fetchCalendar(){
       out.push(...(j.items || [])); page = j.nextPageToken || ''; if(!page) break;
     }
     return out.filter(e => e.status !== 'cancelled' && (e.eventType || 'default') === 'default' && !/cumplea/i.test(e.summary || ''))
-      .map(e => ({k, title: (e.summary || '').trim(), start: e.start && e.start.dateTime || null, end: e.end && e.end.dateTime || null, day: e.start && e.start.date || null, dayEnd: e.end && e.end.date || null}));
+      .map(e => ({k, cal: c.primary ? 'Agenda' : (c.summaryOverride || c.summary), loc: (e.location || '').trim().slice(0, 160), title: (e.summary || '').trim(), start: e.start && e.start.dateTime || null, end: e.end && e.end.dateTime || null, day: e.start && e.start.date || null, dayEnd: e.end && e.end.date || null}));
   }));
   lsSet('hv-cal5', JSON.stringify({at: Date.now(), from: dayKey(a), to: dayKey(b), days: calByDay(all.flat(), a, CAL_DAYS)}));
   lsSet('hv-calon', '1');
   CAL = calDay(dayKey());
+  await loadPlaces();
 }
 const calError = e => {
   const m = String(e && e.message || '');
@@ -1149,24 +1151,63 @@ async function syncCalendar(){
 /* ---------- Clima de Querétaro (Open-Meteo, gratis y sin cuenta). Se guardan 4 días para tenerlo aun sin conexión ---------- */
 let WX = null, wxBusy = true;
 function wxDay(day){ const c = lsJson('hv-wx5'); return c && c.days && c.days[day] || null; }
-/* Horario del clima: clases = 6 a 13 h; evento familiar = 3 h antes y después; sin eventos = el día */
+/* Lugar de cada evento: se busca una sola vez en OpenStreetMap y se recuerda. Sin lugar escrito, solo se deduce de "Viaje a …" */
+const placeQuery = i => { const l = i.loc || (/\b(?:viaje|paseo|escapada) (?:a|al) (?:la |el )?(.+)/i.exec(i.title || '') || [])[1] || ''; return /https?:|zoom|meet|teams|en l[ií]nea|virtual/i.test(l) ? '' : l.trim(); };
+const HOME = {lat:20.5888, lon:-100.3899};
+const placeOf = i => { const q = placeQuery(i), p = q && (lsJson('hv-geo') || {})[q]; return p && Math.hypot(p.lat - HOME.lat, p.lon - HOME.lon) > .08 ? p : null; };
+async function findPlace(q){
+  const geo = lsJson('hv-geo') || {}; if(q in geo) return geo[q];
+  const parts = q.split(',').map(x => x.trim()).filter(Boolean);
+  for(let k = 0; k < Math.min(3, parts.length); k++){
+    await new Promise(r => setTimeout(r, 1100));                      // el buscador pide máximo una consulta por segundo
+    const r = await withTimeout(fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&viewbox=-101.5,21.8,-99,19.8&q=' + encodeURIComponent(parts.slice(k).join(', '))), 9000);
+    if(!r.ok) throw new Error('geo');
+    const x = (await r.json())[0];
+    if(x){ geo[q] = {lat:+(+x.lat).toFixed(3), lon:+(+x.lon).toFixed(3), name:(x.name || parts[0]).slice(0, 28)}; lsSet('hv-geo', JSON.stringify(geo)); return geo[q]; }
+  }
+  geo[q] = null; lsSet('hv-geo', JSON.stringify(geo)); return null;
+}
+const placeKey = p => p.lat + ',' + p.lon;
+/* Pronóstico de los lugares de hoy que quedan fuera de la ciudad, con la misma espera de 3 h */
+async function loadPlaces(){
+  const day = dayKey();
+  for(const i of calDay(day).items.filter(i => i.k === 'fam' && i.sh != null)){
+    try{
+      const q = placeQuery(i); if(!q) continue;
+      await findPlace(q); const p = placeOf(i); if(!p) continue;
+      const all = lsJson('hv-wxp') || {}, c = all[placeKey(p)];
+      if(c && c.days[day] && Date.now() - c.at < 3*36e5) continue;
+      const days = await fetchWx(p.lat, p.lon);
+      if(days[day]){ all[placeKey(p)] = {at: Date.now(), days}; lsSet('hv-wxp', JSON.stringify(all)); }
+    }catch(e){}
+  }
+}
+/* Horario del clima: clases = 6 a 13 h; eventos = 1 h antes y 1 h después; sin eventos ni clases = el día */
+const span = i => [Math.max(0, Math.floor(i.sh - 1)), Math.min(23, Math.ceil(i.eh + 1))];
 function wxWindow(){
-  const fam = CAL.items.filter(i => i.k === 'fam' && i.sh != null), uni = CAL.items.some(i => i.k === 'uni');
-  let from = 6, to = 13;
-  if(fam.length){
-    const f = Math.min(...fam.map(i => i.sh)) - 3, t = Math.max(...fam.map(i => i.eh)) + 3;
-    from = uni ? Math.min(6, f) : f; to = uni ? Math.max(13, t) : t;
-  } else if(CAL.known && !uni){ from = 8; to = 20; }
-  return {from: Math.max(0, Math.floor(from)), to: Math.min(23, Math.ceil(to))};
+  const ev = CAL.items.filter(i => i.k === 'fam' && i.sh != null), uni = CAL.items.some(i => i.k === 'uni');
+  const spans = [...(uni ? [[6, 13]] : []), ...ev.map(span)];
+  if(!spans.length) return CAL.known ? {from:8, to:20} : {from:6, to:13};
+  return {from: Math.min(...spans.map(x => x[0])), to: Math.max(...spans.map(x => x[1]))};
+}
+/* Cada hora con el clima de donde vas a estar: el lugar del evento que la cubre o, si no, la ciudad */
+function wxHours(day, w){
+  const out = {T:[...WX.T], S:[...WX.S], P:[...WX.P], W:[...WX.W], C:[...WX.C], places:[]}, all = lsJson('hv-wxp') || {};
+  for(const i of CAL.items.filter(i => i.k === 'fam' && i.sh != null)){
+    const p = placeOf(i), d = p && all[placeKey(p)] && all[placeKey(p)].days[day]; if(!d) continue;
+    const [a, b] = span(i); for(let h = a; h <= b; h++) for(const k of 'TSPWC') out[k][h] = d[k][h];
+    if(!out.places.includes(p.name)) out.places.push(p.name);
+  }
+  return out;
 }
 function wxStats(){
   if(!WX) return null;
-  const w = wxWindow(), cut = a => a.slice(w.from, w.to + 1), R = cut(WX.T), S = cut(WX.S), P = cut(WX.P);
+  const w = wxWindow(), H = wxHours(dayKey(), w), cut = a => a.slice(w.from, w.to + 1), R = cut(H.T), S = cut(H.S), P = cut(H.P);
   // Sensación térmica (con ella se elige la ropa). La de Open-Meteo sale varios grados abajo de la de Google: se deja mover máximo 1° del termómetro
   const T = R.map((v, i) => v == null || S[i] == null ? null : v + Math.max(-1, Math.min(1, S[i] - v)));
   if(!T.length || T.some(v => v == null)) return null;
   const k = T.map((_, i) => i < 4 ? 1.5 : 1);                               // pesa más la hora de salir
-  return {sky: skyOf(cut(WX.W), cut(WX.C), w), min: Math.min(...T), max: Math.max(...T), t: T.reduce((a, v, i) => a + v*k[i], 0)/k.reduce((a, v) => a + v, 0), pop: Math.max(0, ...P.map(v => v || 0)), from: w.from, to: w.to};
+  return {place: H.places.join(' Y '), sky: skyOf(cut(H.W), cut(H.C), w), min: Math.min(...T), max: Math.max(...T), t: T.reduce((a, v, i) => a + v*k[i], 0)/k.reduce((a, v) => a + v, 0), pop: Math.max(0, ...P.map(v => v || 0)), from: w.from, to: w.to};
 }
 /* Cómo va a estar el cielo en ese horario (códigos WMO y % de nubes) */
 function skyOf(W, C, w){
@@ -1178,17 +1219,22 @@ function skyOf(W, C, w){
 }
 /* El clima se pide solo al abrir la app (para ahorrar consultas). Al volver a ella o recuperar internet, únicamente si lo guardado no es de hoy */
 const wxOld = () => { const c = lsJson('hv-wx5'); return !(c && c.days && c.days[dayKey()]) || dayKey(new Date(c.at)) !== dayKey(); };
+async function fetchWx(lat, lon){
+  const r = await withTimeout(fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,cloud_cover&timezone=America%2FMexico_City&forecast_days=4`), 9000);
+  const h = (await r.json()).hourly, days = {};
+  h.time.forEach((t, i) => { const d = days[t.slice(0, 10)] ||= {T:[], S:[], P:[], W:[], C:[]}; d.T.push(h.temperature_2m[i]); d.S.push(h.apparent_temperature[i]); d.P.push(h.precipitation_probability[i] || 0); d.W.push(h.weather_code[i]); d.C.push(h.cloud_cover[i]); });
+  for(const d in days) if(days[d].T.length < 24) delete days[d];
+  return days;
+}
 async function loadWeather(){
   const day = dayKey(), c = lsJson('hv-wx5');
   if(!(c && c.days && c.days[day] && Date.now() - c.at < 3*36e5)){        // si se guardó hace menos de 3 h, no se vuelve a pedir
     try{
-      const r = await withTimeout(fetch('https://api.open-meteo.com/v1/forecast?latitude=20.5888&longitude=-100.3899&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,cloud_cover&timezone=America%2FMexico_City&forecast_days=4'), 9000);
-      const h = (await r.json()).hourly, days = {};
-      h.time.forEach((t, i) => { const d = days[t.slice(0, 10)] ||= {T:[], S:[], P:[], W:[], C:[]}; d.T.push(h.temperature_2m[i]); d.S.push(h.apparent_temperature[i]); d.P.push(h.precipitation_probability[i] || 0); d.W.push(h.weather_code[i]); d.C.push(h.cloud_cover[i]); });
-      for(const d in days) if(days[d].T.length < 24) delete days[d];
+      const days = await fetchWx(HOME.lat, HOME.lon);
       if(days[day]) lsSet('hv-wx5', JSON.stringify({at: Date.now(), days}));
     }catch(e){}
   }
+  await loadPlaces();
   WX = wxDay(day); wxBusy = false;
 }
 
@@ -1267,9 +1313,9 @@ function renderBuild(o = {}){
   const now = new Date(), w = wxStats(), known = CAL.known, day = titleCase(now.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}));
   for(const k in S.draft) if(k === 'nudo' ? !NUDOS[S.draft[k]] : S.draft[k] !== NONE && !item(S.draft[k])) delete S.draft[k];
   $('#buildDay').textContent = day;
-  $('#wx').innerHTML = w ? `<b>${Math.round(w.min)}°<i>–</i>${Math.round(w.max)}°</b>Sensación Térmica<br>${w.sky}<br>${w.from} a ${w.to} h${w.pop >= 30 ? ` · Lluvia ${Math.round(w.pop)}%` : ''}` : wxBusy ? 'Cargando clima…' : 'Clima no disponible';
+  $('#wx').innerHTML = w ? `<b>${Math.round(w.min)}°<i>–</i>${Math.round(w.max)}°</b>Sensación Térmica<br>${w.sky}<br>${w.from} a ${w.to} h${w.place ? `<br>${esc(w.place)}` : ''}${w.pop >= 30 ? ` · Lluvia ${Math.round(w.pop)}%` : ''}` : wxBusy ? 'Cargando clima…' : 'Clima no disponible';
   const line = (k, t, h) => `<li><span class="brand">${k}</span><b>${esc(t)}</b>${h ? `<time>${esc(h)}</time>` : ''}</li>`, old = known && CAL.at && Date.now() - CAL.at > 2*864e5;
-  $('#agenda').innerHTML = (CAL.items.length ? CAL.items.map(i => i.k === 'uni' ? line('Calendario Escolar', 'Universidad') : line('Familiar', i.title, i.time)).join('') : known ? line('Agenda', 'Sin Eventos Hoy') : '')
+  $('#agenda').innerHTML = (CAL.items.length ? CAL.items.map(i => i.k === 'uni' ? line('Calendario Escolar', 'Universidad') : line(esc(i.cal || 'Familiar'), i.title, i.time)).join('') : known ? line('Agenda', 'Sin Eventos Hoy') : '')
     + (USER && (!known || old) ? `<li class="cal"><span>${known ? `Calendario del ${new Date(CAL.at).toLocaleDateString('es-MX', {weekday:'long', day:'numeric'})}` : calConnected() ? 'Tu calendario necesita actualizarse' : 'Conecta tu calendario para sugerirte según el día'}</span><button class="link" data-act="cal">${known || calConnected() ? 'Actualizar' : 'Conectar'}</button></li>` : '');
   $('#agenda').hidden = !$('#agenda').innerHTML;
   if($('#agenda .cal')) loadGis().catch(() => {});                           // la ventana de Google abre sin demora al tocar

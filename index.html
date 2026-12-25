@@ -416,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v41';
+const APP_V = 'v42';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -1603,7 +1603,7 @@ window.addEventListener('appinstalled', () => { deferredInstall = null; $('#inst
 async function installApp(){ if(!deferredInstall) return; closeAll(); deferredInstall.prompt(); try{ await deferredInstall.userChoice; }catch(e){} deferredInstall = null; $('#installBtn').hidden = true; }
 function netState(){ const on = navigator.onLine, n = $('#netbar'); n.classList.toggle('on', !on); if(!on) n.firstElementChild.textContent = 'Sin conexión · Tus cambios se guardan aquí y se suben al volver'; if(!on) setSync('off'); }
 window.addEventListener('offline', netState);
-window.addEventListener('online', () => { netState(); cloudSync(); });
+window.addEventListener('online', () => { netState(); cloudSync(); if(wxOld()) loadWeather().then(newData); });
 const newData = () => { if(!refreshSuggestion() && TAB === 'build') renderBuild(); };
 function checkDay(){
   if(S.draftDay === dayKey()) return;
@@ -1612,7 +1612,7 @@ function checkDay(){
 function atMidnight(){ const n = new Date(); setTimeout(() => { checkDay(); atMidnight(); }, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 2) - n); }
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'hidden'){ flushPick(); if(saveT) persist(); if(pushT) cloudPush(); return; }
-  checkDay(); loadWeather().then(newData);
+  checkDay(); if(wxOld()) loadWeather().then(newData);
   if(ME && Date.now() - lastPull > 10*6e4) cloudSync();
   if(swReg) swReg.update().catch(() => {});
 });

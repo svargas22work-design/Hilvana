@@ -416,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v44';
+const APP_V = 'v45';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -1090,8 +1090,8 @@ async function getToken(){
     }).requestAccessToken({prompt: calConnected() ? '' : 'consent'});
   });
 }
-/* fam y ev = eventos a los que se va; uni = clases; off = días sin clases; '' = no es un evento (tareas, compras, pagos) */
-const calKind = n => /famil/i.test(n) ? 'fam' : /escolar|cronograma/i.test(n) ? 'uni' : /acad[eé]mico/i.test(n) ? 'off' : /tarea|compra|finanza|cumple|festivo/i.test(n) ? '' : 'ev';
+/* fam y ev = eventos a los que se va; uni = clases; off = días sin clases; '' = no cuenta (tareas, compras, pagos y trabajo, que es con uniforme) */
+const calKind = n => /famil/i.test(n) ? 'fam' : /escolar|cronograma/i.test(n) ? 'uni' : /acad[eé]mico/i.test(n) ? 'off' : /tarea|compra|finanza|cumple|festivo|laboral|trabajo/i.test(n) ? '' : 'ev';
 /* Ordena los eventos por día: las clases cuentan como "Universidad" y lo Familiar muestra su nombre y hora */
 function calByDay(evs, from, n){
   const days = {}, add = (d, x) => (days[d] ||= []).push(x), off = new Set();

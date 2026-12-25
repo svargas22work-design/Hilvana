@@ -416,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v38';
+const APP_V = 'v39';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -788,6 +788,8 @@ function whyText(draft = S.draft){
     else if(T.w >= 1.5) out.push(`${lo < 12 ? 'Hace frío' : 'Fresco'}, de ${r}: con ${KIND_ES[T.k] || 'esta prenda'} basta.`);
     else if(hi >= 28) out.push(`Hace calor, hasta ${hi}°: ropa ligera.`);
     else out.push(`Clima templado, de ${r}: no necesitas chamarra.`);
+    const real = [Math.round(w.rmin), Math.round(w.rmax)];
+    if(Math.abs(real[0] - lo) >= 2 || Math.abs(real[1] - hi) >= 2) out.push(`El termómetro marcará ${real[0]}° a ${real[1]}°.`);
     if(w.pop >= 55) out.push(`Puede llover (${Math.round(w.pop)}%), lleva paraguas.`);
   }
   if(T && B){
@@ -1148,7 +1150,7 @@ async function syncCalendar(){
 
 /* ---------- Clima de Querétaro (Open-Meteo, gratis y sin cuenta). Se guardan 4 días para tenerlo aun sin conexión ---------- */
 let WX = null, wxBusy = true;
-function wxDay(day){ const c = lsJson('hv-wx4'); return c && c.days && c.days[day] || null; }
+function wxDay(day){ const c = lsJson('hv-wx5'); return c && c.days && c.days[day] || null; }
 /* Horario del clima: clases = 6 a 13 h; evento familiar = 3 h antes y después; sin eventos = el día */
 function wxWindow(){
   const fam = CAL.items.filter(i => i.k === 'fam' && i.sh != null), uni = CAL.items.some(i => i.k === 'uni');
@@ -1161,20 +1163,28 @@ function wxWindow(){
 }
 function wxStats(){
   if(!WX) return null;
-  const w = wxWindow(), T = WX.T.slice(w.from, w.to + 1), P = WX.P.slice(w.from, w.to + 1);
+  const w = wxWindow(), cut = a => a.slice(w.from, w.to + 1), T = cut(WX.S), R = cut(WX.T), P = cut(WX.P);   // T = sensación térmica (con ella se elige la ropa); R = termómetro
   if(!T.length || T.some(v => v == null)) return null;
   const k = T.map((_, i) => i < 4 ? 1.5 : 1);                               // pesa más la hora de salir
-  return {min: Math.min(...T), max: Math.max(...T), t: T.reduce((a, v, i) => a + v*k[i], 0)/k.reduce((a, v) => a + v, 0), pop: Math.max(0, ...P.map(v => v || 0)), from: w.from, to: w.to};
+  return {sky: skyOf(cut(WX.W), cut(WX.C), w), rmin: Math.min(...R), rmax: Math.max(...R), min: Math.min(...T), max: Math.max(...T), t: T.reduce((a, v, i) => a + v*k[i], 0)/k.reduce((a, v) => a + v, 0), pop: Math.max(0, ...P.map(v => v || 0)), from: w.from, to: w.to};
+}
+/* Cómo va a estar el cielo en ese horario (códigos WMO y % de nubes) */
+function skyOf(W, C, w){
+  if(W.some(c => c >= 95)) return 'Tormentas';
+  if(W.some(c => c >= 51)) return 'Lluvioso';
+  const n = C.reduce((a, v) => a + v, 0)/C.length;
+  if(W.filter(c => c === 45 || c === 48).length*2 >= W.length) return 'Con Niebla';
+  return n >= 70 ? 'Nublado' : n >= 30 ? 'Medio Nublado' : w.from >= 19 ? 'Despejado' : 'Soleado';
 }
 async function loadWeather(){
-  const day = dayKey(), c = lsJson('hv-wx4');
+  const day = dayKey(), c = lsJson('hv-wx5');
   if(!(c && c.days && c.days[day] && Date.now() - c.at < 3*36e5)){
     try{
-      const r = await withTimeout(fetch('https://api.open-meteo.com/v1/forecast?latitude=20.5888&longitude=-100.3899&hourly=temperature_2m,precipitation_probability&timezone=America%2FMexico_City&forecast_days=4'), 9000);
+      const r = await withTimeout(fetch('https://api.open-meteo.com/v1/forecast?latitude=20.5888&longitude=-100.3899&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,cloud_cover&timezone=America%2FMexico_City&forecast_days=4'), 9000);
       const h = (await r.json()).hourly, days = {};
-      h.time.forEach((t, i) => { const d = days[t.slice(0, 10)] ||= {T:[], P:[]}; d.T.push(h.temperature_2m[i]); d.P.push(h.precipitation_probability[i] || 0); });
+      h.time.forEach((t, i) => { const d = days[t.slice(0, 10)] ||= {T:[], S:[], P:[], W:[], C:[]}; d.T.push(h.temperature_2m[i]); d.S.push(h.apparent_temperature[i]); d.P.push(h.precipitation_probability[i] || 0); d.W.push(h.weather_code[i]); d.C.push(h.cloud_cover[i]); });
       for(const d in days) if(days[d].T.length < 24) delete days[d];
-      if(days[day]) lsSet('hv-wx4', JSON.stringify({at: Date.now(), days}));
+      if(days[day]) lsSet('hv-wx5', JSON.stringify({at: Date.now(), days}));
     }catch(e){}
   }
   WX = wxDay(day); wxBusy = false;
@@ -1255,7 +1265,7 @@ function renderBuild(o = {}){
   const now = new Date(), w = wxStats(), known = CAL.known, day = titleCase(now.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}));
   for(const k in S.draft) if(k === 'nudo' ? !NUDOS[S.draft[k]] : S.draft[k] !== NONE && !item(S.draft[k])) delete S.draft[k];
   $('#buildDay').textContent = day;
-  $('#wx').innerHTML = w ? `<b>${Math.round(w.min)}°<i>–</i>${Math.round(w.max)}°</b>${w.from} a ${w.to} h${w.pop >= 30 ? ` · Lluvia ${Math.round(w.pop)}%` : ''}` : wxBusy ? 'Cargando clima…' : 'Clima no disponible';
+  $('#wx').innerHTML = w ? `<b>${Math.round(w.min)}°<i>–</i>${Math.round(w.max)}°</b>Sensación Térmica<br>${w.sky}<br>${w.from} a ${w.to} h${w.pop >= 30 ? ` · Lluvia ${Math.round(w.pop)}%` : ''}` : wxBusy ? 'Cargando clima…' : 'Clima no disponible';
   const line = (k, t, h) => `<li><span class="brand">${k}</span><b>${esc(t)}</b>${h ? `<time>${esc(h)}</time>` : ''}</li>`, old = known && CAL.at && Date.now() - CAL.at > 2*864e5;
   $('#agenda').innerHTML = (CAL.items.length ? CAL.items.map(i => i.k === 'uni' ? line('Calendario Escolar', 'Universidad') : line('Familiar', i.title, i.time)).join('') : known ? line('Agenda', 'Sin Eventos Hoy') : '')
     + (USER && (!known || old) ? `<li class="cal"><span>${known ? `Calendario del ${new Date(CAL.at).toLocaleDateString('es-MX', {weekday:'long', day:'numeric'})}` : calConnected() ? 'Tu calendario necesita actualizarse' : 'Conecta tu calendario para sugerirte según el día'}</span><button class="link" data-act="cal">${known || calConnected() ? 'Actualizar' : 'Conectar'}</button></li>` : '');

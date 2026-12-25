@@ -416,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v39';
+const APP_V = 'v40';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -788,8 +788,6 @@ function whyText(draft = S.draft){
     else if(T.w >= 1.5) out.push(`${lo < 12 ? 'Hace frío' : 'Fresco'}, de ${r}: con ${KIND_ES[T.k] || 'esta prenda'} basta.`);
     else if(hi >= 28) out.push(`Hace calor, hasta ${hi}°: ropa ligera.`);
     else out.push(`Clima templado, de ${r}: no necesitas chamarra.`);
-    const real = [Math.round(w.rmin), Math.round(w.rmax)];
-    if(Math.abs(real[0] - lo) >= 2 || Math.abs(real[1] - hi) >= 2) out.push(`El termómetro marcará ${real[0]}° a ${real[1]}°.`);
     if(w.pop >= 55) out.push(`Puede llover (${Math.round(w.pop)}%), lleva paraguas.`);
   }
   if(T && B){
@@ -1163,10 +1161,12 @@ function wxWindow(){
 }
 function wxStats(){
   if(!WX) return null;
-  const w = wxWindow(), cut = a => a.slice(w.from, w.to + 1), T = cut(WX.S), R = cut(WX.T), P = cut(WX.P);   // T = sensación térmica (con ella se elige la ropa); R = termómetro
+  const w = wxWindow(), cut = a => a.slice(w.from, w.to + 1), R = cut(WX.T), S = cut(WX.S), P = cut(WX.P);
+  // Sensación térmica (con ella se elige la ropa). La de Open-Meteo sale varios grados abajo de la de Google: se deja mover máximo 1° del termómetro
+  const T = R.map((v, i) => v == null || S[i] == null ? null : v + Math.max(-1, Math.min(1, S[i] - v)));
   if(!T.length || T.some(v => v == null)) return null;
   const k = T.map((_, i) => i < 4 ? 1.5 : 1);                               // pesa más la hora de salir
-  return {sky: skyOf(cut(WX.W), cut(WX.C), w), rmin: Math.min(...R), rmax: Math.max(...R), min: Math.min(...T), max: Math.max(...T), t: T.reduce((a, v, i) => a + v*k[i], 0)/k.reduce((a, v) => a + v, 0), pop: Math.max(0, ...P.map(v => v || 0)), from: w.from, to: w.to};
+  return {sky: skyOf(cut(WX.W), cut(WX.C), w), min: Math.min(...T), max: Math.max(...T), t: T.reduce((a, v, i) => a + v*k[i], 0)/k.reduce((a, v) => a + v, 0), pop: Math.max(0, ...P.map(v => v || 0)), from: w.from, to: w.to};
 }
 /* Cómo va a estar el cielo en ese horario (códigos WMO y % de nubes) */
 function skyOf(W, C, w){

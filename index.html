@@ -416,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v37';
+const APP_V = 'v38';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -1215,7 +1215,7 @@ function paintStage(o = {}){
     else el.style.cssText = rectCss(R[k]);
     el.classList.toggle('ghost', hueco);
     if(hueco){ if(el.dataset.id !== NONE){ el.dataset.id = NONE; el.innerHTML = `${STITCH}<span>${label}</span>`; } el.setAttribute('aria-label', `Elegir ${label.toLowerCase()}`); return; }
-    const it = item(id); el.setAttribute('aria-label', `Cambiar ${label.toLowerCase()}: ${it.name}`);
+    const it = item(id); el.setAttribute('aria-label', `Ver ${label.toLowerCase()}: ${it.name}`);
     if(el.dataset.id === id) return;
     const old = [...el.children]; el.dataset.id = id;
     const im = new Image(); im.src = it.img; im.alt = ''; im.className = 'in' + (isPhoto(it) ? ' foto' : ''); im.style.setProperty('--d', o.stagger ? n++ : 0);
@@ -1537,7 +1537,7 @@ document.addEventListener('click', e => {
   if(x = on('[data-f]')){ filter = x.dataset.f; renderCloset(); const y = $('#closet').offsetTop - $('.filters').offsetHeight + 1; if(window.scrollY > y) window.scrollTo(0, y); x = $(`#filters [data-f="${filter}"]`); x && x.focus({preventScroll:true}); return; }
   if(x = on('[data-item]')) return openItem(x.dataset.item);
   if(x = on('[data-slot]')){ tick(); return setSlot(x.dataset.slot); }
-  if(x = on('[data-pc]')){ if(!x.dataset.pc) return; setSlot(x.dataset.pc); const over = $('#picked').getBoundingClientRect().bottom - (window.innerHeight - 64); if(!wide.matches && over > 0) window.scrollBy({top:over, behavior: calm.matches ? 'auto' : 'smooth'}); return; }
+  if(x = on('[data-pc]')){ if(!x.dataset.pc) return; setSlot(x.dataset.pc); if(!x.classList.contains('ghost')) return openItem(x.dataset.id); const over = $('#picked').getBoundingClientRect().bottom - (window.innerHeight - 64); if(!wide.matches && over > 0) window.scrollBy({top:over, behavior: calm.matches ? 'auto' : 'smooth'}); return; }
   if(x = on('.opt')){ if(x.dataset.id === SHOWN) return; tick(); clearTimeout(pickT); pickT = 0; markPick(x.dataset.id); centerPick(true); return choose(SHOWN); }
   if(t.tagName === 'DIALOG') closeDialog(t);                                // toque fuera de la hoja
 });

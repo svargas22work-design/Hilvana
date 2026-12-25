@@ -416,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v36';
+const APP_V = 'v37';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -607,8 +607,12 @@ const TAGS = {
   'cat-34':['black',2,0,'shoes'], 'cat-35':['white',1,0,'shoes',1], 'cat-36':['black',2,0,'shoes',1], 'cat-37':['white',3,0,'shoes'], 'cat-38':['black',2,0,'shoes'],
   'cat-39':['red',1,.8,'track',1], 'cat-40':['red',1,.5,'track',1], 'cat-41':['black',1,1,'track'], 'cat-42':['gray',1,1.5,'track'],
   'cat-43':['black',4,1,'chino'], 'cat-44':['denim',2,1,'jeans'], 'cat-45':['lime',1,0,'tee'], 'extra-nike-playera':['lime',1,0,'tee'], 'cat-46':['black',2,1,'jeans'],
-  'cat-47':['brown',3,.8,'scarf'], 'cat-48':['steel',4,0,'watch'], 'cat-49':['black',3,0,'watch']
+  'cat-47':['brown',3,.8,'scarf'], 'cat-48':['steel',4,0,'watch'], 'cat-49':['black',3,0,'watch'],
+  'cat-50':['black',5,1.5,'blazer'], 'cat-51':['black',4,1,'chino'], 'cat-52':['gray',5,1.5,'blazer'], 'cat-53':['gray',4,1,'chino'], 'cat-54':['beige',5,1.5,'blazer'], 'cat-55':['beige',4,1,'chino'],
+  'cat-56':['black',2,1,'jacket'], 'cat-57':['cream',2,1,'jacket'], 'cat-58':['olive',4,2,'sweater'], 'cat-59':['beige',3,.3,'polo']
 };
+/* Trajes: saco → su pantalón (juntos combinan, aunque sean del mismo color) */
+const TRAJES = {'cat-50':'cat-51', 'cat-52':'cat-53', 'cat-54':'cat-55'};
 const NECK = new Set(['cat-33','cat-02','cat-03']);   // cuello alto o cruzado: sin bufanda
 const COLOR_WORDS = [['azul marino','navy'],['burdeos','burgundy'],['vino','burgundy'],['caqui','khaki'],['crema','cream'],['beige','beige'],['camello','camel'],['camel','camel'],['olivo','olive'],['verde','olive'],['negr','black'],['blanc','white'],['gris','gray'],['roj','red'],['naranja','red'],['café','brown'],['cafe','brown'],['marrón','brown'],['marron','brown'],['amarill','lime'],['índigo','denim'],['indigo','denim'],['mezclilla','denim'],['azul','steel'],['oro','camel'],['acero','steel']];
 const KIND_WORDS = [['blazer','blazer',5,1.5],['saco','blazer',5,1.5],['abrigo','jacket',4,2],['chamarra','jacket',2,1],['chaqueta','jacket',1,1],['rompevientos','jacket',1,1],['chaleco','jacket',3,1],['sudadera','hoodie',1,2],['suéter','sweater',4,2],['sueter','sweater',4,2],['cardigan','sweater',4,1.5],['camisa','shirt',4,.5],['polo','polo',3,.3],['playera','tee',2,0],['camiseta','tee',2,0],['pantalón deportivo','track',1,1],['pantalón de mezclilla','jeans',2,1],['pants','track',1,1],['jogger','track',1,1],['pantal','chino',4,1],['jeans','jeans',2,1],['short','chino',2,0],['bermuda','chino',2,0],['bufanda','scarf',3,.8],['reloj','watch',3,0],['tenis','shoes',2,0],['zapato','shoes',4,0],['mocas','shoes',4,0],['bota','shoes',3,0]];
@@ -688,7 +692,7 @@ function rankOutfits(ctx, o = {}){
   for(const q of pairs) if(q.s > top - 6) for(const c of caps){ const T = q.t.g, B = q.b.g, O = c && c.g, avg = O ? (T.f + B.f + .7*O.f)/2.7 : q.avg, on = T.w + (O ? .9*O.w : 0);
     let s = q.s - 1.2*Math.abs(avg - target) - 2*Math.max(0, needMin - on - .15) - .9*Math.max(0, on - needMin - .5);
     if(O){
-      const pt = pairScore(O, T), pb = pairScore(O, B);
+      const pt = pairScore(O, T), pb = TRAJES[c.id] === q.b.id ? 1 : pairScore(O, B);
       s += .55*(pt + .7*pb) - .7*Math.max(0, Math.abs(O.f - q.avg) - .7) + .7*c.f - .35;
       if(Math.min(pt, pb) <= -1) s -= 1.4;
       if(SPORTY.has(T.k)) s -= 1.6;
@@ -845,7 +849,17 @@ const SEED = [
   ["cat-46", "Pantalón De Mezclilla Negro Recto", "Levi's", "inf", "46"],
   ["cat-47", "Bufanda Café De Lana Y Cachemira", "Scappino", "acc", "47"],
   ["cat-48", "Reloj De Acero Esfera Café", "Patek Philippe", "acc", "48"],
-  ["cat-49", "Reloj Cronógrafo Oro Rosa", "TAG Heuer", "acc", "49"]
+  ["cat-49", "Reloj Cronógrafo Oro Rosa", "TAG Heuer", "acc", "49"],
+  ["cat-50", "Saco De Traje Negro", "High Life", "sup", "50"],
+  ["cat-51", "Pantalón De Traje Negro", "High Life", "inf", "51"],
+  ["cat-52", "Saco De Traje Gris", "High Life", "sup", "52"],
+  ["cat-53", "Pantalón De Traje Gris", "High Life", "inf", "53"],
+  ["cat-54", "Saco De Traje Beige", "High Life", "sup", "54"],
+  ["cat-55", "Pantalón De Traje Beige", "High Life", "inf", "55"],
+  ["cat-56", "Chamarra De Mezclilla Negra", "Levi's", "sup", "56"],
+  ["cat-57", "Chamarra De Mezclilla Blanca", "Levi's", "sup", "57"],
+  ["cat-58", "Suéter Verde Bosque Cuello Redondo", "Style & Co", "sup", "58"],
+  ["cat-59", "Polo Beige Con Rayas Blancas", "George", "sup", "59"]
 ].map(([seed, name, brand, cat, f]) => ({seed, name, brand, cat, img:`ropa/${f}.webp`}));
 
 /* ---------- Nudos de bufanda larga: cuál le queda a cada outfit y cómo se hace ---------- */

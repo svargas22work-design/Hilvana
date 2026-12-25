@@ -416,7 +416,7 @@ legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
 <script src="fb-lite.js" defer></script>
 <script>
 'use strict';
-const APP_V = 'v42';
+const APP_V = 'v43';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const wide = matchMedia('(min-width:960px)');
@@ -1179,7 +1179,8 @@ function skyOf(W, C, w){
 /* El clima se pide solo al abrir la app (para ahorrar consultas). Al volver a ella o recuperar internet, únicamente si lo guardado no es de hoy */
 const wxOld = () => { const c = lsJson('hv-wx5'); return !(c && c.days && c.days[dayKey()]) || dayKey(new Date(c.at)) !== dayKey(); };
 async function loadWeather(){
-  const day = dayKey();                       // se pide solo al abrir la app; lo guardado es el respaldo sin conexión
+  const day = dayKey(), c = lsJson('hv-wx5');
+  if(!(c && c.days && c.days[day] && Date.now() - c.at < 3*36e5)){        // si se guardó hace menos de 3 h, no se vuelve a pedir
     try{
       const r = await withTimeout(fetch('https://api.open-meteo.com/v1/forecast?latitude=20.5888&longitude=-100.3899&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,cloud_cover&timezone=America%2FMexico_City&forecast_days=4'), 9000);
       const h = (await r.json()).hourly, days = {};
@@ -1187,6 +1188,7 @@ async function loadWeather(){
       for(const d in days) if(days[d].T.length < 24) delete days[d];
       if(days[day]) lsSet('hv-wx5', JSON.stringify({at: Date.now(), days}));
     }catch(e){}
+  }
   WX = wxDay(day); wxBusy = false;
 }
 

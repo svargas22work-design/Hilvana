@@ -1176,6 +1176,8 @@ function skyOf(W, C, w){
   if(W.filter(c => c === 45 || c === 48).length*2 >= W.length) return 'Con Niebla';
   return n >= 70 ? 'Nublado' : n >= 30 ? 'Medio Nublado' : w.from >= 19 ? 'Despejado' : 'Soleado';
 }
+/* El clima se pide solo al abrir la app (para ahorrar consultas). Al volver a ella o recuperar internet, únicamente si lo guardado no es de hoy */
+const wxOld = () => { const c = lsJson('hv-wx5'); return !(c && c.days && c.days[dayKey()]) || dayKey(new Date(c.at)) !== dayKey(); };
 async function loadWeather(){
   const day = dayKey();                       // se pide solo al abrir la app; lo guardado es el respaldo sin conexión
     try{
